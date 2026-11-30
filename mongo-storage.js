@@ -189,7 +189,7 @@
     async pullState(manual = false, notifyFn = null) {
       if (!this.isConfigured()) {
         if (manual && notifyFn) {
-          notifyFn("⚠️ يرجى إدخال رابط الـ API الخاص بـ MongoDB أولاً");
+          notifyFn("mongodb+srv://thaherdfg_db_user:<A123456789>@cluster0.tndqbrj.mongodb.net/?compressors=zlib");
         }
         return { ok: false, reason: "not_configured" };
       }
