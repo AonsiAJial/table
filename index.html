@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام الجداول المدرسية وإدارة حصص الأشغال — 2026/2027</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --primary-hover: #1d4ed8;
+      --accent: #0f766e;
+      --accent-light: #f0fdfa;
+      --amber: #b45309;
+      --amber-light: #fffbeb;
+      --danger: #b91c1c;
+      --danger-light: #fef2f2;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 20px;
+    }
+
+    .app-container {
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+
+    /* Password Lock Screen */
+    #auth-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0f766e 100%);
+      z-index: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #auth-overlay.unlocked {
+      display: none;
+    }
+    .auth-card {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 420px;
+      width: 100%;
+      padding: 32px 28px;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35);
+      text-align: center;
+    }
+    .auth-icon {
+      width: 60px;
+      height: 60px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      margin-bottom: 14px;
+    }
+    .auth-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .auth-subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .auth-input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      text-align: center;
+      font-family: inherit;
+      margin-bottom: 12px;
+      direction: ltr;
+    }
+    .auth-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+    }
+    .auth-error {
+      color: var(--danger);
+      background: var(--danger-light);
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: none;
+    }
+    body.locked .app-container {
+      display: none;
+    }
+
+    /* Header */
+    .top-header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #0f766e 100%);
+      color: #fff;
+      padding: 22px 28px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .top-header h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .top-header p {
+      font-size: 0.92rem;
+      opacity: 0.92;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-accent:hover {
+      background: #115e59;
+    }
+
+    .btn-amber {
+      background: var(--amber);
+      color: #fff;
+    }
+    .btn-amber:hover {
+      background: #92400e;
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+    .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      background: var(--border-light);
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-light);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+    .btn-danger-soft:hover {
+      background: #fee2e2;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 11px 22px;
+      border-radius: 10px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 3px 10px rgba(30, 58, 138, 0.25);
+    }
+
+    .cloud-status-pill {
+      margin-right: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .cloud-status-pill.connected {
+      border-color: #99f6e4;
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+    .cloud-status-pill.syncing {
+      border-color: #fde68a;
+      background: var(--amber-light);
+      color: var(--amber);
+    }
+    .cloud-status-pill.error {
+      border-color: #fecaca;
+      background: var(--danger-light);
+      color: var(--danger);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Teacher Controls */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .select-box, .input-box {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      min-width: 240px;
+    }
+
+    .select-box:focus, .input-box:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border-light);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    thead th {
+      background: #1e3a8a;
+      color: #fff;
+      padding: 12px 8px;
+      font-weight: 700;
+      border: 1px solid #2b4ca3;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 11px 8px;
+      border: 1px solid var(--border-light);
+      vertical-align: middle;
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--surface-alt);
+    }
+
+    .day-cell {
+      font-weight: 700;
+      background: #e2e8f0 !important;
+      color: #0f172a;
+      white-space: nowrap;
+    }
+
+    .slot-busy {
+      background: var(--primary-light);
+      color: #1e3a8a;
+      font-weight: 700;
+      border-radius: 6px;
+      padding: 5px 8px;
+      display: inline-block;
+    }
+
+    .slot-sub {
+      background: var(--accent-light);
+      color: #0f766e;
+      border: 1px dashed #14b8a6;
+      font-weight: 700;
+      border-radius: 6px;
+      padding: 5px 8px;
+      display: inline-block;
+    }
+
+    .slot-free {
+      color: #94a3b8;
+      font-size: 0.85rem;
+    }
+
+    .slot-activity {
+      background: var(--amber-light);
+      color: var(--amber);
+      font-weight: 600;
+      border-radius: 6px;
+      padding: 4px 8px;
+      display: inline-block;
+    }
+
+    .editable-cell {
+      cursor: pointer;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+    }
+    .editable-cell:hover {
+      background: #fef9c3 !important;
+      box-shadow: inset 0 0 0 2px #f59e0b;
+    }
+    .edit-hint {
+      display: block;
+      font-size: 0.7rem;
+      color: #b45309;
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    /* Class Interactive Grid for Ashghal */
+    .ashghal-layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1050px) {
+      .ashghal-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .period-btn {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      text-align: center;
+    }
+
+    .period-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .period-btn.selected {
+      border: 2px solid var(--accent);
+      background: var(--accent-light);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+    }
+
+    .period-btn.has-override {
+      border-color: var(--accent);
+      background: #f0fdfa;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .badge-ok {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .badge-warn {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .badge-sub {
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+
+    .candidate-card {
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 13px 15px;
+      margin-bottom: 10px;
+      background: var(--surface-alt);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.15s ease;
+    }
+
+    .candidate-card.eligible {
+      background: #ffffff;
+      border-color: #99f6e4;
+    }
+
+    .candidate-card.eligible:hover {
+      border-color: var(--accent);
+      box-shadow: 0 2px 8px rgba(15, 118, 110, 0.12);
+    }
+
+    .candidate-card.ineligible {
+      opacity: 0.62;
+      background: #f8fafc;
+    }
+
+    .candidate-name {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .candidate-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background: var(--surface-alt);
+    }
+
+    /* Modal Styles */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      background: var(--surface);
+      border-radius: var(--radius);
+      max-width: 500px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+    .form-group select, .form-group input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      z-index: 9999;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.22s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .print-only-header {
+      display: none;
+      text-align: center;
+      margin-bottom: 16px;
+      border-bottom: 2px solid #1e3a8a;
+      padding-bottom: 10px;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .top-header, .nav-tabs, .controls-row, .header-actions, .no-print, .edit-hint {
+        display: none !important;
+      }
+      .card {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+      }
+      body.print-ashghal-only .app-container > *:not(#ashghal-tab) {
+        display: none !important;
+      }
+      body.print-ashghal-only #ashghal-tab {
+        display: block !important;
+      }
+      body.print-ashghal-only #ashghal-tab .ashghal-layout {
+        display: none !important;
+      }
+      body.print-ashghal-only #ashghal-log-card .print-only-header {
+        display: block !important;
+      }
+      body.print-ashghal-only #ashghal-log-card .action-col {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="locked">
+  
+  <!-- Password Protection Overlay -->
+  <div id="auth-overlay">
+    <div class="auth-card">
+      <div class="auth-icon">🔒</div>
+      <div class="auth-title">منظومة الجداول المدرسية وإدارة الأشغال</div>
+      <div class="auth-subtitle">يرجى إدخال كلمة المرور للمتابعة والدخول إلى النظام</div>
+      <form onsubmit="verifyAccessPassword(event)">
+        <input
+          type="password"
+          id="auth-password-input"
+          class="auth-input"
+          placeholder="أدخل كلمة المرور..."
+          autocomplete="current-password"
+          required
+        />
+        <div id="auth-error-msg" class="auth-error">❌ كلمة المرور غير صحيحة، يرجى المحاولة مرة أخرى.</div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px; font-size:1rem;">
+          دخول إلى النظام
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <header class="top-header">
+      <div>
+        <h1>منظومة الجداول الأسبوعية وإدارة حصص الأشغال</h1>
+        <p>البرنامج الدراسي المعتمد 2026–2027 • عرض وتعديل جدول المعلم وتعويض الحصص بذكاء وتلقائية</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-outline" onclick="openMongoModal()">☁️ إعدادات MongoDB / مزامنة</button>
+        <button class="btn btn-outline" onclick="printCurrentSchedule()">🖨️ طباعة الجدول الحالي</button>
+        <button class="btn btn-outline" onclick="printAshghalSchedule()">🖨️ طباعة برنامج الأشغال</button>
+        <button class="btn btn-outline" onclick="exportFullHTML()">📄 تصدير كملف HTML محفوظ</button>
+        <button class="btn btn-outline" onclick="exportOverridesJSON()">💾 تصدير الأشغال (JSON)</button>
+      </div>
+    </header>
+
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="teachers-tab" onclick="switchTab('teachers-tab')">
+        👨‍🏫 جدول كل معلم على حدة
+      </button>
+      <button class="tab-btn" data-tab="ashghal-tab" onclick="switchTab('ashghal-tab')">
+        🔄 التحكم بحصص الأشغال والتعويض
+      </button>
+      <span id="cloud-status-badge" class="cloud-status-pill" onclick="openMongoModal()" title="انقر لإعداد الربط مع قاعدة البيانات">
+        💾 محلي فقط (اضغط لربط MongoDB)
+      </span>
+    </nav>
+
+    <!-- TAB 1: Individual Teacher Schedules -->
+    <section id="teachers-tab" class="tab-panel active">
+      <div class="card">
+        <div class="card-title">
+          <span>اختيار المعلم واستعراض برنامجه الأسبوعي</span>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span id="teacher-override-badge" class="badge badge-sub" style="display:none;"></span>
+            <button id="toggle-edit-teacher-btn" class="btn btn-secondary no-print" onclick="toggleTeacherEditMode()">
+              ✏️ تفعيل تعديل برنامج المعلم
+            </button>
+          </div>
+        </div>
+
+        <div id="edit-mode-banner" class="no-print" style="display:none; background:#fffbeb; border:1px solid #fde68a; color:#92400e; padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:0.88rem; font-weight:600;">
+          💡 وضع التعديل مفعّل: انقر على أي حصة في الجدول أدناه لإسناد صف ومبحث جديد لهذا المعلم، أو لتعديل الحصة الحالية أو تفريغها.
+        </div>
+
+        <div class="controls-row">
+          <select id="teacher-select" class="select-box" onchange="renderTeacherSchedule()"></select>
+          <input type="text" id="teacher-search" class="input-box" placeholder="ابحث باسم المعلم أو المادة أو الصف..." oninput="filterTeacherList()">
+          <button class="btn btn-secondary" onclick="stepTeacher(1)">المعلم التالي ←</button>
+          <button class="btn btn-secondary" onclick="stepTeacher(-1)">→ المعلم السابق</button>
+        </div>
+
+        <div class="stats-grid" id="teacher-stats"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>اليوم</th>
+                <th>الحصة الأولى</th>
+                <th>الحصة الثانية</th>
+                <th>الحصة الثالثة</th>
+                <th>الحصة الرابعة</th>
+                <th>الحصة الخامسة</th>
+                <th>الحصة السادسة</th>
+                <th>الحصة السابعة</th>
+                <th>الحصة الثامنة</th>
+                <th>حصص اليوم</th>
+              </tr>
+            </thead>
+            <tbody id="teacher-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Ashghal & Substitution Control -->
+    <section id="ashghal-tab" class="tab-panel">
+      <div class="ashghal-layout">
+        <!-- Left: Class Schedule Selector -->
+        <div class="card">
+          <div class="card-title">
+            <span>1. اختر الصف والحصة المراد إسناد أشغال لها</span>
+            <select id="class-select" class="select-box" style="min-width:170px;" onchange="renderClassGrid()"></select>
+          </div>
+          <p style="font-size:0.88rem; color:var(--muted); margin-bottom:14px;">
+            انقر على أي خلية حصة في جدول الصف لعرض المعلمين المتاحين لتعويضها وتدريس الصف نفسه في ذلك التوقيت.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>اليوم</th>
+                  <th>الأولى</th>
+                  <th>الثانية</th>
+                  <th>الثالثة</th>
+                  <th>الرابعة</th>
+                  <th>الخامسة</th>
+                  <th>السادسة</th>
+                  <th>السابعة</th>
+                  <th>الثامنة</th>
+                </tr>
+              </thead>
+              <tbody id="class-grid-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right: Eligible Substitutes Panel -->
+        <div class="card">
+          <div class="card-title">
+            <span>2. خيارات المعلمين المتاحين للتعويض</span>
+          </div>
+
+          <div id="selected-slot-summary" class="stat-box" style="margin-bottom:14px;">
+            <div class="stat-label">الحصة المحددة</div>
+            <div class="stat-value" style="font-size:1rem;">لم يتم تحديد حصة بعد</div>
+          </div>
+
+          <div class="controls-row" style="margin-bottom:12px;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.88rem; cursor:pointer;">
+              <input type="checkbox" id="filter-same-subject" onchange="renderCandidates()">
+              إظهار معلمي نفس المبحث أولاً
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.88rem; cursor:pointer;">
+              <input type="checkbox" id="show-only-eligible" checked="" onchange="renderCandidates()">
+              إخفاء غير المتاحين (المشغولين)
+            </label>
+          </div>
+
+          <div id="candidates-list"></div>
+        </div>
+      </div>
+
+      <!-- Log of active substitutions -->
+      <div class="card" id="ashghal-log-card">
+        <div class="print-only-header">
+          <h2>كشف وبرنامج حصص الأشغال والتعويض اليومي/الأسبوعي</h2>
+          <p id="ashghal-print-date" style="font-size:0.9rem; color:#475569; margin-top:4px;"></p>
+        </div>
+
+        <div class="card-title">
+          <span>سجل حصص الأشغال والتعويض المطبقة (<span id="overrides-count">0</span>)</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
+            <button class="btn btn-accent" onclick="printAshghalSchedule()">🖨️ طباعة برنامج الأشغال</button>
+            <button class="btn btn-danger-soft" onclick="resetAllOverrides()">حذف جميع الأشغال</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>اليوم</th>
+                <th>الحصة</th>
+                <th>الصف</th>
+                <th>المعلم الأصلي / المادة</th>
+                <th>المعلم البديل (أشغال)</th>
+                <th class="action-col no-print">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="overrides-table-body"><tr><td colspan="6" class="empty-state">لم يتم إسناد أي حصص أشغال حتى الآن</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal for Editing Teacher Slot -->
+  <div id="edit-slot-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-title" id="modal-slot-heading">تعديل حصة في برنامج المعلم</div>
+      <p id="modal-slot-subheading" style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;"></p>
+
+      <div class="form-group">
+        <label for="modal-class-select">الصف والشعبة:</label>
+        <select id="modal-class-select" onchange="updateModalConflictWarning()">
+          <option value="">-- بدون حصة (فراغ للمعلم في هذا التوقيت) --</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="modal-subject-group">
+        <label for="modal-subject-input">المبحث / المادة:</label>
+        <input type="text" id="modal-subject-input" list="subjects-datalist" placeholder="مثال: رياضيات، عربي، علوم...">
+        <datalist id="subjects-datalist"></datalist>
+      </div>
+
+      <div id="modal-conflict-warning" style="display:none; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; padding:9px 12px; border-radius:8px; font-size:0.84rem; margin-bottom:10px;"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeEditModal()">إلغاء</button>
+        <button type="button" class="btn btn-danger-soft" id="modal-clear-btn" onclick="clearTeacherSlot()">تفريغ الحصة</button>
+        <button type="button" class="btn btn-primary" onclick="saveTeacherSlotEdit()">💾 حفظ التعديل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for MongoDB Cloud Sync Settings -->
+  <div id="mongo-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-title">☁️ إعدادات الحفظ والمزامنة مع MongoDB</div>
+      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">
+        للحفاظ على أمان كلمة مرور قاعدة البيانات عند الرفع على GitHub، أدخل رابط خدمة الـ API الوسيطة المتصلة بـ MongoDB Atlas:
+      </p>
+
+      <div class="form-group">
+        <label for="mongo-api-url">رابط نقطة النهاية (API URL):</label>
+        <input
+          type="url"
+          id="mongo-api-url"
+          placeholder="https://your-service.vercel.app/api/state"
+          style="direction:ltr; text-align:left;"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="mongo-doc-id">معرّف البرنامج (Document ID):</label>
+        <input
+          type="text"
+          id="mongo-doc-id"
+          placeholder="main_school_2026_2027"
+          style="direction:ltr; text-align:left;"
+        />
+      </div>
+
+      <div class="form-group">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+          <input type="checkbox" id="mongo-auto-sync" style="width:auto;" />
+          مزامنة تلقائية مع MongoDB عند كل تعديل أو إسناد أشغال
+        </label>
+      </div>
+
+      <div id="mongo-last-sync-info" style="font-size:0.8rem; color:var(--muted); background:var(--surface-alt); padding:8px 12px; border-radius:8px; border:1px solid var(--border-light);">
+        آخر مزامنة: غير متوفر
+      </div>
+
+      <div class="modal-actions" style="justify-content:space-between;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" onclick="pullFromMongo(true)">⬇️ جلب من MongoDB</button>
+          <button type="button" class="btn btn-accent" onclick="pushToMongo(true)">⬆️ حفظ الآن في MongoDB</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-secondary" onclick="closeMongoModal()">إغلاق</button>
+          <button type="button" class="btn btn-primary" onclick="saveMongoSettings()">💾 حفظ الإعدادات</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- ربط ملف الجافاسكربت المستقل الخاص بالحفظ والمزامنة مع MongoDB -->
+  <script src="mongo-storage.js"></script>
+
+  <script>
+    // Password Protection Logic
+    const ACCESS_PASS = "Aonsi2027";
+    const AUTH_SESSION_KEY = "school_ashghal_auth_ok";
+
+    function unlockApp() {
+      document.body.classList.remove("locked");
+      const overlay = document.getElementById("auth-overlay");
+      if (overlay) overlay.classList.add("unlocked");
+    }
+
+    function verifyAccessPassword(e) {
+      e.preventDefault();
+      const input = document.getElementById("auth-password-input");
+      const err = document.getElementById("auth-error-msg");
+      if (input.value === ACCESS_PASS) {
+        try { sessionStorage.setItem(AUTH_SESSION_KEY, "1"); } catch (ex) {}
+        err.style.display = "none";
+        unlockApp();
+      } else {
+        err.style.display = "block";
+        input.value = "";
+        input.focus();
+      }
+    }
+
+    (function initAuth() {
+      try {
+        if (sessionStorage.getItem(AUTH_SESSION_KEY) === "1") {
+          unlockApp();
+          return;
+        }
+      } catch (ex) {}
+      window.addEventListener("DOMContentLoaded", () => {
+        const inp = document.getElementById("auth-password-input");
+        if (inp) inp.focus();
+      });
+    })();
+
+    const BASE_DATA = {"days":["يوم الأحد","يوم الإثنين","يوم الثلاثاء","يوم الأربعاء","يوم الخميس"],"periods":["الحصة الأولى","الحصة الثانية","الحصة الثالثة","الحصة الرابعة","الحصة الخامسة","الحصة السادسة","الحصة السابعة","الحصة الثامنة"],"classes":["تاسع أ","ثامن أ","ثامن ب","ثامن ج","ثامن د","ثامن هـ","ثامن و","سابع أ","سابع ب","سابع ج","سابع د","سابع هـ","سابع و","سادس أ","سادس ب","سادس ج","سادس د","سادس هـ","سادس و"],"teachers":["ابو عناب","ابو عيسى","الجندي","الراعي","الشرع","الطريفي","العايد","امجد","ايسر","بشار","ثائر","حاتم","حذيفة","حسن","خواجه","دعامسة","رباح","رمزي","زواهرة","طارق","ظاهر","عبد الفتاح","عز","علاء","غسان","قصقص","كعابنة","مؤمن","مالك","محمد خير","مشعل","مشهور","معتز"],"grid":{"يوم الأحد":{"تاسع أ":{"الحصة الأولى":{"raw":"مالية/حسن","subject":"مالية","teacher":"حسن","isActivity":false},"الحصة الثانية":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الرابعة":{"raw":"عربي/ رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة الخامسة":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة السادسة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة السابعة":{"raw":"انجليزي/ الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة الثامنة":null},"ثامن أ":{"الحصة الأولى":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الثانية":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الثالثة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة الرابعة":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة الخامسة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة السادسة":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة السابعة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الثامنة":null},"ثامن ب":{"الحصة الأولى":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة الثانية":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة الثالثة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة الرابعة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الخامسة":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة السادسة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة السابعة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الثامنة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false}},"ثامن ج":{"الحصة الأولى":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الثانية":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة الثالثة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الرابعة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة السادسة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة السابعة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة الثامنة":null},"ثامن د":{"الحصة الأولى":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة الثانية":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة الثالثة":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة الرابعة":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الخامسة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة السادسة":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة السابعة":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة الثامنة":null},"ثامن هـ":{"الحصة الأولى":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة الثانية":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة الثالثة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة الرابعة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة الخامسة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة السادسة":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة السابعة":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة الثامنة":null},"ثامن و":{"الحصة الأولى":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة الثانية":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الثالثة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الرابعة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة السادسة":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة السابعة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة الثامنة":null},"سابع أ":{"الحصة الأولى":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الثانية":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الثالثة":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة الرابعة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة الخامسة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة السادسة":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة السابعة":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة الثامنة":null},"سابع ب":{"الحصة الأولى":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة الثانية":{"raw":"حاسوب/حسن","subject":"حاسوب","teacher":"حسن","isActivity":false},"الحصة الثالثة":{"raw":"حاسوب/حسن","subject":"حاسوب","teacher":"حسن","isActivity":false},"الحصة الرابعة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الخامسة":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة السادسة":{"raw":"مالية/حسن","subject":"مالية","teacher":"حسن","isActivity":false},"الحصة السابعة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة الثامنة":null},"سابع ج":{"الحصة الأولى":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة الثانية":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الرابعة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة الخامسة":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة السادسة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة السابعة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الثامنة":null},"سابع د":{"الحصة الأولى":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة الثانية":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الثالثة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الرابعة":{"raw":"عربي/ الجندي","subject":"عربي","teacher":"الجندي","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة السادسة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة السابعة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة الثامنة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false}},"سابع هـ":{"الحصة الأولى":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة الثانية":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الثالثة":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة الرابعة":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة الخامسة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة السادسة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة السابعة":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة الثامنة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false}},"سابع و":{"الحصة الأولى":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الثانية":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة الثالثة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الرابعة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الخامسة":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة السادسة":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة السابعة":{"raw":"انجليزي/خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة الثامنة":null},"سادس أ":{"الحصة الأولى":{"raw":"رياضيات/ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة الثانية":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة الثالثة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة الرابعة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة الخامسة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة السادسة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة السابعة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة الثامنة":null},"سادس ب":{"الحصة الأولى":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة الثانية":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الثالثة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة الرابعة":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة الخامسة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة السادسة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة السابعة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة الثامنة":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false}},"سادس ج":{"الحصة الأولى":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة الثانية":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة الثالثة":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة الرابعة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة الخامسة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة السادسة":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة السابعة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة الثامنة":null},"سادس د":{"الحصة الأولى":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الثانية":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الثالثة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الرابعة":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة السادسة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"سادس هـ":{"الحصة الأولى":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة الثانية":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة الثالثة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الرابعة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة الخامسة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة السادسة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة السابعة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الثامنة":null},"سادس و":{"الحصة الأولى":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الثانية":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة الثالثة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة الرابعة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الخامسة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة السادسة":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة السابعة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الثامنة":null}},"يوم الإثنين":{"تاسع أ":{"الحصة الأولى":{"raw":"انجليزي/ الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة الثانية":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الثالثة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة الرابعة":{"raw":"عربي/ رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة الخامسة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة السادسة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة السابعة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة الثامنة":null},"ثامن أ":{"الحصة الأولى":{"raw":"مالية/حسن","subject":"مالية","teacher":"حسن","isActivity":false},"الحصة الثانية":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الرابعة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة السادسة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة السابعة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الثامنة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false}},"ثامن ب":{"الحصة الأولى":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة الثانية":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة الثالثة":{"raw":"مالية/حسن","subject":"مالية","teacher":"حسن","isActivity":false},"الحصة الرابعة":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الخامسة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة السادسة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة السابعة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الثامنة":null},"ثامن ج":{"الحصة الأولى":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الثانية":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الثالثة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الرابعة":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة الخامسة":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة السادسة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة السابعة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة الثامنة":null},"ثامن د":{"الحصة الأولى":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الثانية":{"raw":"مالية/حسن","subject":"مالية","teacher":"حسن","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الرابعة":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة الخامسة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة السادسة":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة السابعة":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة الثامنة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false}},"ثامن هـ":{"الحصة الأولى":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الثانية":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الثالثة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة الرابعة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة الخامسة":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة السادسة":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة السابعة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الثامنة":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false}},"ثامن و":{"الحصة الأولى":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة الثانية":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة الثالثة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الرابعة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الخامسة":{"raw":"مالية/حسن","subject":"مالية","teacher":"حسن","isActivity":false},"الحصة السادسة":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة السابعة":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة الثامنة":null},"سابع أ":{"الحصة الأولى":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة الثانية":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة الثالثة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الرابعة":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الخامسة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة السادسة":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة السابعة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة الثامنة":null},"سابع ب":{"الحصة الأولى":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة الثانية":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الثالثة":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة الرابعة":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة الخامسة":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة السادسة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة السابعة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة الثامنة":null},"سابع ج":{"الحصة الأولى":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة الثانية":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الرابعة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة السادسة":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة السابعة":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة الثامنة":null},"سابع د":{"الحصة الأولى":{"raw":"عربي/ الجندي","subject":"عربي","teacher":"الجندي","isActivity":false},"الحصة الثانية":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة الثالثة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة الرابعة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة الخامسة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة السادسة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة السابعة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الثامنة":null},"سابع هـ":{"الحصة الأولى":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الثانية":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة الثالثة":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة الرابعة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة السادسة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة السابعة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة الثامنة":{"raw":"حاسوب/عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false}},"سابع و":{"الحصة الأولى":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الثانية":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة الثالثة":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة الرابعة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة الخامسة":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة السادسة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة السابعة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة الثامنة":null},"سادس أ":{"الحصة الأولى":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة الثانية":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة الثالثة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة الرابعة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة الخامسة":{"raw":"دين/الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة السادسة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"سادس ب":{"الحصة الأولى":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة الثانية":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة الرابعة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الخامسة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة السادسة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"سادس ج":{"الحصة الأولى":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة الثانية":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة الثالثة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة الرابعة":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة الخامسة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة السادسة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"سادس د":{"الحصة الأولى":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الثانية":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة الثالثة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الرابعة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة الخامسة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة السادسة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"سادس هـ":{"الحصة الأولى":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة الثانية":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة الرابعة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الخامسة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة السادسة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"سادس و":{"الحصة الأولى":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة الثانية":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة الثالثة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الرابعة":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة الخامسة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة السادسة":{"raw":"دين/الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null}},"يوم الثلاثاء":{"تاسع أ":{"الحصة الأولى":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة السادسة":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة السابعة":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الثامنة":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false}},"ثامن أ":{"الحصة الأولى":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الخامسة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة السادسة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة السابعة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الثامنة":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false}},"ثامن ب":{"الحصة الأولى":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة الخامسة":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة السادسة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة السابعة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة الثامنة":null},"ثامن ج":{"الحصة الأولى":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الخامسة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة السادسة":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة السابعة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الثامنة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false}},"ثامن د":{"الحصة الأولى":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الخامسة":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة السادسة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة السابعة":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الثامنة":null},"ثامن هـ":{"الحصة الأولى":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الخامسة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة السادسة":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة السابعة":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة الثامنة":null},"ثامن و":{"الحصة الأولى":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة السادسة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة السابعة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة الثامنة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false}},"سابع أ":{"الحصة الأولى":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الخامسة":{"raw":"حاسوب/حسن","subject":"حاسوب","teacher":"حسن","isActivity":false},"الحصة السادسة":{"raw":"حاسوب/حسن","subject":"حاسوب","teacher":"حسن","isActivity":false},"الحصة السابعة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الثامنة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false}},"سابع ب":{"الحصة الأولى":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة السادسة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة السابعة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة الثامنة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false}},"سابع ج":{"الحصة الأولى":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الخامسة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة السادسة":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة السابعة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الثامنة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false}},"سابع د":{"الحصة الأولى":{"raw":"عربي/ الجندي","subject":"عربي","teacher":"الجندي","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة الخامسة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة السادسة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة السابعة":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة الثامنة":null},"سابع هـ":{"الحصة الأولى":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة الخامسة":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة السادسة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"سابع و":{"الحصة الأولى":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الخامسة":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة السادسة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة السابعة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الثامنة":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false}},"سادس أ":{"الحصة الأولى":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة الخامسة":{"raw":"رياضيات/ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة السادسة":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة السابعة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة الثامنة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false}},"سادس ب":{"الحصة الأولى":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة الخامسة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة السادسة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة السابعة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة الثامنة":null},"سادس ج":{"الحصة الأولى":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة الخامسة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة السادسة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة السابعة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الثامنة":null},"سادس د":{"الحصة الأولى":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة السادسة":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة السابعة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الثامنة":null},"سادس هـ":{"الحصة الأولى":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة الخامسة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة السادسة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة السابعة":{"raw":"انجليزي/خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة الثامنة":null},"سادس و":{"الحصة الأولى":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الثانية":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الثالثة":{"raw":"نشاط","subject":"نشاط","teacher":null,"isActivity":true},"الحصة الرابعة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة الخامسة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة السادسة":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة السابعة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة الثامنة":null}},"يوم الأربعاء":{"تاسع أ":{"الحصة الأولى":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الثانية":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الثالثة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الرابعة":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة السادسة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة السابعة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة الثامنة":null},"ثامن أ":{"الحصة الأولى":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الثانية":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الثالثة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة الرابعة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الخامسة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة السادسة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة السابعة":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة الثامنة":null},"ثامن ب":{"الحصة الأولى":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة الثانية":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الثالثة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الرابعة":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الخامسة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة السادسة":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة السابعة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الثامنة":null},"ثامن ج":{"الحصة الأولى":{"raw":"مالية/حسن","subject":"مالية","teacher":"حسن","isActivity":false},"الحصة الثانية":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة الثالثة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الرابعة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الخامسة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة السادسة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة السابعة":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الثامنة":null},"ثامن د":{"الحصة الأولى":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة الثانية":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة الثالثة":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة الرابعة":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الخامسة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة السادسة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة السابعة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الثامنة":null},"ثامن هـ":{"الحصة الأولى":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة الثانية":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الرابعة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة الخامسة":{"raw":"مالية/حسن","subject":"مالية","teacher":"حسن","isActivity":false},"الحصة السادسة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة السابعة":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة الثامنة":null},"ثامن و":{"الحصة الأولى":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الثانية":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الثالثة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة الرابعة":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة الخامسة":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة السادسة":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة السابعة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الثامنة":null},"سابع أ":{"الحصة الأولى":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة الثانية":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الثالثة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة الرابعة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة الخامسة":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة السادسة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة السابعة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الثامنة":null},"سابع ب":{"الحصة الأولى":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة الثانية":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الثالثة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الرابعة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة الخامسة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة السادسة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة السابعة":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة الثامنة":null},"سابع ج":{"الحصة الأولى":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الثانية":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة الثالثة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة الرابعة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الخامسة":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة السادسة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة السابعة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة الثامنة":null},"سابع د":{"الحصة الأولى":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة الثانية":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الثالثة":{"raw":"عربي/ الجندي","subject":"عربي","teacher":"الجندي","isActivity":false},"الحصة الرابعة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الخامسة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة السادسة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة السابعة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة الثامنة":null},"سابع هـ":{"الحصة الأولى":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الثانية":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة الثالثة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة الرابعة":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة الخامسة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة السادسة":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة السابعة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الثامنة":null},"سابع و":{"الحصة الأولى":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الثانية":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الرابعة":{"raw":"مالية/حسن","subject":"مالية","teacher":"حسن","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة السادسة":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة السابعة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة الثامنة":null},"سادس أ":{"الحصة الأولى":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة الثانية":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة الثالثة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة الرابعة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة الخامسة":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة السادسة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"سادس ب":{"الحصة الأولى":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الثانية":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة الرابعة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الخامسة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة السادسة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"سادس ج":{"الحصة الأولى":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الثانية":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة الثالثة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة الرابعة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة الخامسة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة السادسة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"سادس د":{"الحصة الأولى":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الثانية":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة الثالثة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الرابعة":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة السادسة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة السابعة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة الثامنة":null},"سادس هـ":{"الحصة الأولى":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة الثانية":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الثالثة":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة الرابعة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة الخامسة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة السادسة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة السابعة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الثامنة":null},"سادس و":{"الحصة الأولى":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة الثانية":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة الرابعة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الخامسة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة السادسة":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null}},"يوم الخميس":{"تاسع أ":{"الحصة الأولى":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الثانية":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الرابعة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة الخامسة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة السادسة":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة السابعة":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة الثامنة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false}},"ثامن أ":{"الحصة الأولى":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الثانية":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة الثالثة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة الرابعة":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الخامسة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة السادسة":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"ثامن ب":{"الحصة الأولى":{"raw":"رياضيات/  مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة الثانية":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الثالثة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الرابعة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة السادسة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة السابعة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة الثامنة":null},"ثامن ج":{"الحصة الأولى":{"raw":"انجليزي/  الطريفي","subject":"انجليزي","teacher":"الطريفي","isActivity":false},"الحصة الثانية":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الثالثة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الرابعة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الخامسة":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة السادسة":{"raw":"رياضيات / مالك","subject":"رياضيات","teacher":"مالك","isActivity":false},"الحصة السابعة":{"raw":"عربي/مشعل","subject":"عربي","teacher":"مشعل","isActivity":false},"الحصة الثامنة":null},"ثامن د":{"الحصة الأولى":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الثانية":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة الثالثة":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة الرابعة":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة الخامسة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة السادسة":{"raw":"مهني/زواهرة","subject":"مهني","teacher":"زواهرة","isActivity":false},"الحصة السابعة":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الثامنة":null},"ثامن هـ":{"الحصة الأولى":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الثانية":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة الثالثة":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة الرابعة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة الخامسة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة السادسة":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة السابعة":{"raw":"اجتماعيات/  مؤمن","subject":"اجتماعيات","teacher":"مؤمن","isActivity":false},"الحصة الثامنة":null},"ثامن و":{"الحصة الأولى":{"raw":"دين/ محمد خير","subject":"دين","teacher":"محمد خير","isActivity":false},"الحصة الثانية":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة الثالثة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة الرابعة":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الخامسة":{"raw":"عربي/طارق","subject":"عربي","teacher":"طارق","isActivity":false},"الحصة السادسة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة السابعة":{"raw":"انجليزي  /مشهور","subject":"انجليزي","teacher":"مشهور","isActivity":false},"الحصة الثامنة":null},"سابع أ":{"الحصة الأولى":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة الثانية":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات/ابو عيسى","subject":"رياضيات","teacher":"ابو عيسى","isActivity":false},"الحصة الرابعة":{"raw":"مالية/حسن","subject":"مالية","teacher":"حسن","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة السادسة":{"raw":"فن/رمزي","subject":"فن","teacher":"رمزي","isActivity":false},"الحصة السابعة":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة الثامنة":null},"سابع ب":{"الحصة الأولى":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة الثانية":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة الثالثة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة الرابعة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الخامسة":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة السادسة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة السابعة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الثامنة":null},"سابع ج":{"الحصة الأولى":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة الثانية":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الثالثة":{"raw":"عربي/رباح","subject":"عربي","teacher":"رباح","isActivity":false},"الحصة الرابعة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة الخامسة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة السادسة":{"raw":"مالية/حسن","subject":"مالية","teacher":"حسن","isActivity":false},"الحصة السابعة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة الثامنة":null},"سابع د":{"الحصة الأولى":{"raw":"مالية/حسن","subject":"مالية","teacher":"حسن","isActivity":false},"الحصة الثانية":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الثالثة":{"raw":"عربي/ الجندي","subject":"عربي","teacher":"الجندي","isActivity":false},"الحصة الرابعة":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة الخامسة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة السادسة":{"raw":"انجليزي/ غسان","subject":"انجليزي","teacher":"غسان","isActivity":false},"الحصة السابعة":{"raw":"عربي/ الجندي","subject":"عربي","teacher":"الجندي","isActivity":false},"الحصة الثامنة":null},"سابع هـ":{"الحصة الأولى":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الثانية":{"raw":"اجتماعيات العايد","subject":"اجتماعيات","teacher":"العايد","isActivity":false},"الحصة الثالثة":{"raw":"مالية/حسن","subject":"مالية","teacher":"حسن","isActivity":false},"الحصة الرابعة":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة الخامسة":{"raw":"رياضة/علاء","subject":"رياضة","teacher":"علاء","isActivity":false},"الحصة السادسة":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة السابعة":{"raw":"علوم /معتز","subject":"علوم","teacher":"معتز","isActivity":false},"الحصة الثامنة":null},"سابع و":{"الحصة الأولى":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الثانية":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة الثالثة":{"raw":"دين/ثائر","subject":"دين","teacher":"ثائر","isActivity":false},"الحصة الرابعة":{"raw":"رياضيات /عز","subject":"رياضيات","teacher":"عز","isActivity":false},"الحصة الخامسة":{"raw":"عربي/كعابنة","subject":"عربي","teacher":"كعابنة","isActivity":false},"الحصة السادسة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة السابعة":{"raw":"حاسوب /عبد الفتاح","subject":"حاسوب","teacher":"عبد الفتاح","isActivity":false},"الحصة الثامنة":null},"سادس أ":{"الحصة الأولى":{"raw":"عربي/  دعامسة","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة الثانية":{"raw":"رياضيات/ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة الثالثة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة الرابعة":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة الخامسة":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة السادسة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"سادس ب":{"الحصة الأولى":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة الثانية":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة الثالثة":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الرابعة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة الخامسة":{"raw":"عربي/  دعامسة","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة السادسة":{"raw":"عربي/  دعامسة","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"سادس ج":{"الحصة الأولى":{"raw":"علوم/حذيفة","subject":"علوم","teacher":"حذيفة","isActivity":false},"الحصة الثانية":{"raw":"عربي/  دعامسة","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة الثالثة":{"raw":"عربي/دعامسه","subject":"عربي","teacher":"دعامسة","isActivity":false},"الحصة الرابعة":{"raw":"رياضيات /ظاهر","subject":"رياضيات","teacher":"ظاهر","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة السادسة":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة السابعة":{"raw":"اجتماعيات/ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الثامنة":null},"سادس د":{"الحصة الأولى":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الثانية":{"raw":"انجليزي/ايسر","subject":"انجليزي","teacher":"ايسر","isActivity":false},"الحصة الثالثة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة الرابعة":{"raw":"مهني/قصقص","subject":"مهني","teacher":"قصقص","isActivity":false},"الحصة الخامسة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة السادسة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة السابعة":null,"الحصة الثامنة":null},"سادس هـ":{"الحصة الأولى":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة الثانية":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الثالثة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة الرابعة":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة الخامسة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة السادسة":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة السابعة":{"raw":"دين/ الشرع","subject":"دين","teacher":"الشرع","isActivity":false},"الحصة الثامنة":null},"سادس و":{"الحصة الأولى":{"raw":"رياضة/حاتم","subject":"رياضة","teacher":"حاتم","isActivity":false},"الحصة الثانية":{"raw":"علوم / الراعي","subject":"علوم","teacher":"الراعي","isActivity":false},"الحصة الثالثة":{"raw":"رياضيات / امجد","subject":"رياضيات","teacher":"امجد","isActivity":false},"الحصة الرابعة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الخامسة":{"raw":"انجليزي/ خواجه","subject":"انجليزي","teacher":"خواجه","isActivity":false},"الحصة السادسة":{"raw":"اجتماعيات / ابو عناب","subject":"اجتماعيات","teacher":"ابو عناب","isActivity":false},"الحصة السابعة":{"raw":"عربي/بشار","subject":"عربي","teacher":"بشار","isActivity":false},"الحصة الثامنة":null}}}};
+    const STORAGE_KEY = "school_ashghal_overrides_v1";
+    const GRID_STORAGE_KEY = "school_base_grid_edits_v1";
+
+    // Keep an untouched copy of initial grid for reset
+    const INITIAL_GRID = JSON.parse(JSON.stringify(BASE_DATA.grid));
+
+    // Load saved teacher schedule edits if any
+    function loadSavedGrid() {
+      try {
+        const raw = localStorage.getItem(GRID_STORAGE_KEY);
+        if (raw) {
+          BASE_DATA.grid = JSON.parse(raw);
+        }
+      } catch (e) {}
+    }
+
+    function persistAllState() {
+      if (window.MongoStorage) {
+        MongoStorage.saveLocal(GRID_STORAGE_KEY, STORAGE_KEY, BASE_DATA.grid, overrides);
+        MongoStorage.scheduleAutoPush(
+          () => ({ grid: BASE_DATA.grid, overrides }),
+          showToast
+        );
+      } else {
+        try {
+          localStorage.setItem(GRID_STORAGE_KEY, JSON.stringify(BASE_DATA.grid));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
+        } catch (e) {}
+      }
+    }
+
+    function saveGridToStorage() {
+      persistAllState();
+    }
+
+    loadSavedGrid();
+
+    // overrides map key: `${day}||${className}||${period}`
+    let overrides = loadOverrides();
+    let selectedSlot = null; // { day, className, period }
+    let isTeacherEditMode = false;
+    let editingTeacherModalContext = null; // { teacher, day, period, currentClasses }
+
+    function loadOverrides() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveOverrides() {
+      persistAllState();
+      updateOverridesTable();
+    }
+
+    function slotKey(day, className, period) {
+      return `${day}||${className}||${period}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    // MongoDB Modal & Sync Controls
+    function openMongoModal() {
+      if (!window.MongoStorage) {
+        showToast("⚠️ تعذر تحميل ملف mongo-storage.js");
+        return;
+      }
+      const cfg = MongoStorage.config;
+      document.getElementById("mongo-api-url").value = cfg.apiUrl || "";
+      document.getElementById("mongo-doc-id").value = cfg.docId || "main_school_2026_2027";
+      document.getElementById("mongo-auto-sync").checked = cfg.autoSync !== false;
+      MongoStorage.updateStatusUI();
+      document.getElementById("mongo-modal").classList.add("open");
+    }
+
+    function closeMongoModal() {
+      document.getElementById("mongo-modal").classList.remove("open");
+    }
+
+    function saveMongoSettings() {
+      if (!window.MongoStorage) return;
+      const apiUrl = document.getElementById("mongo-api-url").value;
+      const docId = document.getElementById("mongo-doc-id").value;
+      const autoSync = document.getElementById("mongo-auto-sync").checked;
+      MongoStorage.saveConfig({ apiUrl, docId, autoSync });
+      closeMongoModal();
+      showToast("✅ تم حفظ إعدادات الاتصال مع MongoDB");
+    }
+
+    async function pushToMongo(manual = true) {
+      if (!window.MongoStorage) return;
+      await MongoStorage.pushState(BASE_DATA.grid, overrides, manual, showToast);
+    }
+
+    async function pullFromMongo(manual = true) {
+      if (!window.MongoStorage) return;
+      const res = await MongoStorage.pullState(manual, showToast);
+      if (res.ok && res.data) {
+        if (res.data.grid) {
+          BASE_DATA.grid = res.data.grid;
+        }
+        if (res.data.overrides) {
+          overrides = res.data.overrides;
+        }
+        MongoStorage.saveLocal(GRID_STORAGE_KEY, STORAGE_KEY, BASE_DATA.grid, overrides);
+        updateOverridesTable();
+        renderClassGrid();
+        renderCandidates();
+        renderTeacherSchedule();
+      }
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabId);
+      });
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        panel.classList.toggle("active", panel.id === tabId);
+      });
+      if (tabId === "teachers-tab") {
+        renderTeacherSchedule();
+      } else {
+        renderClassGrid();
+        renderCandidates();
+        updateOverridesTable();
+      }
+    }
+
+    // Printing Functions
+    function printCurrentSchedule() {
+      document.body.classList.remove("print-ashghal-only");
+      window.print();
+    }
+
+    function printAshghalSchedule() {
+      const list = Object.values(overrides);
+      if (list.length === 0) {
+        showToast("تنبيه: لا توجد حصص أشغال مسجلة حالياً للطباعة!");
+        return;
+      }
+      const dateEl = document.getElementById("ashghal-print-date");
+      const now = new Date();
+      dateEl.textContent = `تاريخ الطباعة: ${now.toLocaleDateString('ar-JO', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} — عدد حصص الأشغال: ${list.length}`;
+      
+      document.body.classList.add("print-ashghal-only");
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove("print-ashghal-only");
+      }, 500);
+    }
+
+    // Toggle Teacher Edit Mode
+    function toggleTeacherEditMode() {
+      isTeacherEditMode = !isTeacherEditMode;
+      const btn = document.getElementById("toggle-edit-teacher-btn");
+      const banner = document.getElementById("edit-mode-banner");
+      if (isTeacherEditMode) {
+        btn.classList.remove("btn-secondary");
+        btn.classList.add("btn-amber");
+        btn.innerHTML = "✅ إنهاء وضع التعديل";
+        banner.style.display = "block";
+        showToast("تم تفعيل وضع تعديل برنامج المعلم — انقر على أي حصة لتعديلها");
+      } else {
+        btn.classList.remove("btn-amber");
+        btn.classList.add("btn-secondary");
+        btn.innerHTML = "✏️ تفعيل تعديل برنامج المعلم";
+        banner.style.display = "none";
+      }
+      renderTeacherSchedule();
+    }
+
+    // Open Modal to Edit a Teacher's Slot
+    function openEditTeacherSlotModal(teacher, day, period) {
+      if (!isTeacherEditMode) return;
+
+      const currentClasses = [];
+      for (const clsName of BASE_DATA.classes) {
+        const cell = BASE_DATA.grid[day]?.[clsName]?.[period];
+        if (cell && cell.teacher === teacher) {
+          currentClasses.push({ className: clsName, subject: cell.subject });
+        }
+      }
+
+      editingTeacherModalContext = {
+        teacher,
+        day,
+        period,
+        currentClassName: currentClasses.length > 0 ? currentClasses[0].className : ""
+      };
+
+      document.getElementById("modal-slot-heading").textContent = `تعديل حصة المعلم: ${teacher}`;
+      document.getElementById("modal-slot-subheading").textContent = `${day} • ${period}`;
+
+      const clsSelect = document.getElementById("modal-class-select");
+      clsSelect.innerHTML = `<option value="">-- بدون حصة (تفريغ الحصة للمعلم) --</option>`;
+      BASE_DATA.classes.forEach(cls => {
+        const opt = document.createElement("option");
+        opt.value = cls;
+        opt.textContent = cls;
+        clsSelect.appendChild(opt);
+      });
+      clsSelect.value = editingTeacherModalContext.currentClassName;
+
+      const teacherSubs = getTeacherSubjects(teacher);
+      const datalist = document.getElementById("subjects-datalist");
+      const allSubs = new Set([...teacherSubs, "عربي", "رياضيات", "انجليزي", "علوم", "دين", "اجتماعيات", "حاسوب", "مهني", "رياضة", "فن", "مالية"]);
+      datalist.innerHTML = Array.from(allSubs).map(s => `<option value="${s}">`).join("");
+
+      const subjInput = document.getElementById("modal-subject-input");
+      if (currentClasses.length > 0) {
+        subjInput.value = currentClasses[0].subject;
+      } else {
+        subjInput.value = teacherSubs[0] || "";
+      }
+
+      document.getElementById("modal-clear-btn").style.display = currentClasses.length > 0 ? "inline-flex" : "none";
+      updateModalConflictWarning();
+      document.getElementById("edit-slot-modal").classList.add("open");
+    }
+
+    function closeEditModal() {
+      document.getElementById("edit-slot-modal").classList.remove("open");
+      editingTeacherModalContext = null;
+    }
+
+    function updateModalConflictWarning() {
+      if (!editingTeacherModalContext) return;
+      const { teacher, day, period } = editingTeacherModalContext;
+      const chosenClass = document.getElementById("modal-class-select").value;
+      const warnEl = document.getElementById("modal-conflict-warning");
+      const subjGroup = document.getElementById("modal-subject-group");
+
+      if (!chosenClass) {
+        subjGroup.style.display = "none";
+        warnEl.style.display = "none";
+        return;
+      }
+      subjGroup.style.display = "block";
+
+      const existingCell = BASE_DATA.grid[day]?.[chosenClass]?.[period];
+      if (existingCell && existingCell.teacher && existingCell.teacher !== teacher) {
+        warnEl.style.display = "block";
+        warnEl.innerHTML = `⚠️ تنبيه: الصف <strong>${chosenClass}</strong> لديه حالياً حصة (<strong>${existingCell.subject}</strong>) مع المعلم <strong>${existingCell.teacher}</strong> في هذا التوقيت. عند الحفظ سيتم استبدالها بحصة المعلم ${teacher}.`;
+      } else if (existingCell && existingCell.isActivity) {
+        warnEl.style.display = "block";
+        warnEl.innerHTML = `⚠️ تنبيه: هذه الحصة مسجلة حالياً كـ (نشاط) للصف <strong>${chosenClass}</strong>، وسيتم استبدالها.`;
+      } else {
+        warnEl.style.display = "none";
+      }
+    }
+
+    function clearTeacherSlot() {
+      if (!editingTeacherModalContext) return;
+      const { teacher, day, period } = editingTeacherModalContext;
+      for (const clsName of BASE_DATA.classes) {
+        const cell = BASE_DATA.grid[day]?.[clsName]?.[period];
+        if (cell && cell.teacher === teacher) {
+          BASE_DATA.grid[day][clsName][period] = null;
+          delete overrides[slotKey(day, clsName, period)];
+        }
+      }
+      saveGridToStorage();
+      updateOverridesTable();
+      closeEditModal();
+      renderTeacherSchedule();
+      renderClassGrid();
+      renderCandidates();
+      showToast(`تم تفريغ حصة (${day} - ${period}) من برنامج المعلم ${teacher}`);
+    }
+
+    function saveTeacherSlotEdit() {
+      if (!editingTeacherModalContext) return;
+      const { teacher, day, period } = editingTeacherModalContext;
+      const chosenClass = document.getElementById("modal-class-select").value;
+      const chosenSubject = document.getElementById("modal-subject-input").value.trim() || "مادة";
+
+      if (!chosenClass) {
+        clearTeacherSlot();
+        return;
+      }
+
+      for (const clsName of BASE_DATA.classes) {
+        const cell = BASE_DATA.grid[day]?.[clsName]?.[period];
+        if (cell && cell.teacher === teacher && clsName !== chosenClass) {
+          BASE_DATA.grid[day][clsName][period] = null;
+        }
+      }
+
+      if (!BASE_DATA.grid[day]) BASE_DATA.grid[day] = {};
+      if (!BASE_DATA.grid[day][chosenClass]) BASE_DATA.grid[day][chosenClass] = {};
+      BASE_DATA.grid[day][chosenClass][period] = {
+        raw: `${chosenSubject}/${teacher}`,
+        subject: chosenSubject,
+        teacher: teacher,
+        isActivity: false
+      };
+
+      delete overrides[slotKey(day, chosenClass, period)];
+
+      saveGridToStorage();
+      updateOverridesTable();
+      closeEditModal();
+      renderTeacherSchedule();
+      renderClassGrid();
+      renderCandidates();
+      showToast(`تم تحديث برنامج المعلم ${teacher}: ${chosenClass} (${chosenSubject})`);
+    }
+
+    function getEffectiveCell(day, className, period) {
+      const baseCell = BASE_DATA.grid[day]?.[className]?.[period] || null;
+      const ov = overrides[slotKey(day, className, period)];
+      if (ov) {
+        return {
+          raw: `${ov.subject} / ${ov.substituteTeacher} (أشغال)`,
+          subject: ov.subject,
+          teacher: ov.substituteTeacher,
+          originalTeacher: baseCell ? baseCell.teacher : null,
+          originalSubject: baseCell ? baseCell.subject : null,
+          isActivity: false,
+          isSubstitute: true
+        };
+      }
+      if (!baseCell) return null;
+      return {
+        ...baseCell,
+        originalTeacher: baseCell.teacher,
+        originalSubject: baseCell.subject,
+        isSubstitute: false
+      };
+    }
+
+    function getTeacherBusyInfo(teacher, day, period) {
+      for (const clsName of BASE_DATA.classes) {
+        const eff = getEffectiveCell(day, clsName, period);
+        if (eff && eff.teacher === teacher) {
+          return {
+            busy: true,
+            className: clsName,
+            subject: eff.subject,
+            isSubstitute: eff.isSubstitute
+          };
+        }
+      }
+      return { busy: false };
+    }
+
+    function getTeacherClassCount(teacher, className) {
+      let count = 0;
+      for (const day of BASE_DATA.days) {
+        for (const period of BASE_DATA.periods) {
+          const eff = getEffectiveCell(day, className, period);
+          if (eff && eff.teacher === teacher) count++;
+        }
+      }
+      return count;
+    }
+
+    function getTeacherSubjects(teacher) {
+      const subs = new Set();
+      for (const day of BASE_DATA.days) {
+        for (const clsName of BASE_DATA.classes) {
+          for (const period of BASE_DATA.periods) {
+            const cell = BASE_DATA.grid[day]?.[clsName]?.[period];
+            if (cell && cell.teacher === teacher && cell.subject) {
+              subs.add(cell.subject);
+            }
+          }
+        }
+      }
+      return Array.from(subs);
+    }
+
+    function getTeacherDayTotal(teacher, day) {
+      let total = 0;
+      for (const clsName of BASE_DATA.classes) {
+        for (const period of BASE_DATA.periods) {
+          const eff = getEffectiveCell(day, clsName, period);
+          if (eff && eff.teacher === teacher) total++;
+        }
+      }
+      return total;
+    }
+
+    function getTeacherWeeklyTotal(teacher) {
+      let total = 0;
+      for (const day of BASE_DATA.days) {
+        total += getTeacherDayTotal(teacher, day);
+      }
+      return total;
+    }
+
+    function populateTeachers(filterText = "") {
+      const select = document.getElementById("teacher-select");
+      const currentVal = select.value;
+      const q = filterText.trim().toLowerCase();
+
+      const matching = BASE_DATA.teachers.filter(t => {
+        if (!q) return true;
+        const subs = getTeacherSubjects(t).join(" ");
+        const classesTaught = BASE_DATA.classes.filter(c => getTeacherClassCount(t, c) > 0).join(" ");
+        return `${t} ${subs} ${classesTaught}`.toLowerCase().includes(q);
+      });
+
+      select.innerHTML = "";
+      matching.forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t;
+        opt.textContent = `${t} (${getTeacherSubjects(t).join(" / ") || "—"})`;
+        select.appendChild(opt);
+      });
+
+      if (matching.includes(currentVal)) {
+        select.value = currentVal;
+      } else if (matching.length > 0) {
+        select.value = matching[0];
+      }
+      renderTeacherSchedule();
+    }
+
+    function filterTeacherList() {
+      const txt = document.getElementById("teacher-search").value;
+      populateTeachers(txt);
+    }
+
+    function stepTeacher(delta) {
+      const select = document.getElementById("teacher-select");
+      if (!select.options.length) return;
+      let idx = select.selectedIndex + delta;
+      if (idx < 0) idx = select.options.length - 1;
+      if (idx >= select.options.length) idx = 0;
+      select.selectedIndex = idx;
+      renderTeacherSchedule();
+    }
+
+    function renderTeacherSchedule() {
+      const select = document.getElementById("teacher-select");
+      const teacher = select.value;
+      const tbody = document.getElementById("teacher-table-body");
+      const statsEl = document.getElementById("teacher-stats");
+      const badgeEl = document.getElementById("teacher-override-badge");
+
+      if (!teacher) {
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-state">لا يوجد معلم مطابق للبحث</td></tr>`;
+        statsEl.innerHTML = "";
+        return;
+      }
+
+      const subjects = getTeacherSubjects(teacher);
+      const totalPeriods = getTeacherWeeklyTotal(teacher);
+      const taughtClasses = BASE_DATA.classes
+        .map(c => ({ cls: c, cnt: getTeacherClassCount(teacher, c) }))
+        .filter(x => x.cnt > 0);
+
+      let subCount = 0;
+      for (const day of BASE_DATA.days) {
+        for (const clsName of BASE_DATA.classes) {
+          for (const period of BASE_DATA.periods) {
+            const ov = overrides[slotKey(day, clsName, period)];
+            if (ov && ov.substituteTeacher === teacher) subCount++;
+          }
+        }
+      }
+
+      if (subCount > 0) {
+        badgeEl.style.display = "inline-block";
+        badgeEl.textContent = `يتضمن ${subCount} حصة أشغال/تعويض`;
+      } else {
+        badgeEl.style.display = "none";
+      }
+
+      statsEl.innerHTML = `
+        <div class="stat-box">
+          <div class="stat-label">المعلم</div>
+          <div class="stat-value">${teacher}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">المبحث / المواد</div>
+          <div class="stat-value" style="font-size:1.05rem;">${subjects.join(" / ") || "—"}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">النصاب الأسبوعي الفعلي</div>
+          <div class="stat-value">${totalPeriods} حصة</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">الصفوف والشعب المسندة</div>
+          <div class="stat-value" style="font-size:0.92rem;">
+            ${taughtClasses.map(x => `${x.cls} (${x.cnt})`).join("، ") || "—"}
+          </div>
+        </div>
+      `;
+
+      let rowsHtml = "";
+      for (const day of BASE_DATA.days) {
+        let dayCount = 0;
+        let cellsHtml = `<td class="day-cell">${day}</td>`;
+
+        for (const period of BASE_DATA.periods) {
+          const assignedClasses = [];
+          for (const clsName of BASE_DATA.classes) {
+            const eff = getEffectiveCell(day, clsName, period);
+            if (eff && eff.teacher === teacher) {
+              assignedClasses.push({ clsName, isSub: eff.isSubstitute, subj: eff.subject });
+            }
+          }
+
+          const editAttrs = isTeacherEditMode
+            ? `class="editable-cell" onclick="openEditTeacherSlotModal('${teacher}', '${day}', '${period}')"`
+            : "";
+
+          if (assignedClasses.length > 0) {
+            dayCount += assignedClasses.length;
+            const hasSub = assignedClasses.some(a => a.isSub);
+            const label = assignedClasses.map(a => a.clsName).join(" / ");
+            const titleText = assignedClasses
+              .map(a => `${a.clsName} — ${a.subj}${a.isSub ? " (أشغال)" : ""}`)
+              .join(" | ");
+            cellsHtml += `
+              <td title="${titleText}" ${editAttrs}>
+                <span class="${hasSub ? "slot-sub" : "slot-busy"}">
+                  ${label}${hasSub ? " *" : ""}
+                </span>
+                ${isTeacherEditMode ? `<span class="edit-hint">تعديل</span>` : ""}
+              </td>
+            `;
+          } else {
+            cellsHtml += `
+              <td ${editAttrs}>
+                <span class="slot-free">—</span>
+                ${isTeacherEditMode ? `<span class="edit-hint">+ إضافة</span>` : ""}
+              </td>
+            `;
+          }
+        }
+
+        cellsHtml += `<td style="font-weight:700;">${dayCount}</td>`;
+        rowsHtml += `<tr>${cellsHtml}</tr>`;
+      }
+
+      tbody.innerHTML = rowsHtml;
+    }
+
+    function populateClasses() {
+      const select = document.getElementById("class-select");
+      select.innerHTML = "";
+      BASE_DATA.classes.forEach(cls => {
+        const opt = document.createElement("option");
+        opt.value = cls;
+        opt.textContent = cls;
+        select.appendChild(opt);
+      });
+      if (BASE_DATA.classes.length > 0) {
+        select.value = BASE_DATA.classes[0];
+        selectedSlot = {
+          day: BASE_DATA.days[0],
+          className: BASE_DATA.classes[0],
+          period: BASE_DATA.periods[0]
+        };
+      }
+      renderClassGrid();
+      renderCandidates();
+    }
+
+    function renderClassGrid() {
+      const clsName = document.getElementById("class-select").value;
+      if (selectedSlot) selectedSlot.className = clsName;
+      const tbody = document.getElementById("class-grid-body");
+
+      let html = "";
+      for (const day of BASE_DATA.days) {
+        let row = `<td class="day-cell">${day}</td>`;
+        for (const period of BASE_DATA.periods) {
+          const eff = getEffectiveCell(day, clsName, period);
+          const isSelected = selectedSlot &&
+            selectedSlot.day === day &&
+            selectedSlot.className === clsName &&
+            selectedSlot.period === period;
+
+          const hasOv = Boolean(overrides[slotKey(day, clsName, period)]);
+          let content = `<span class="slot-free">فارغ</span>`;
+          if (eff) {
+            if (eff.isActivity) {
+              content = `<span class="slot-activity">نشاط</span>`;
+            } else {
+              content = `
+                <div style="font-weight:700; font-size:0.84rem;">${eff.teacher || "—"}</div>
+                <div style="font-size:0.75rem; color:var(--muted);">${eff.subject}</div>
+              `;
+            }
+          }
+
+          const badgeHtml = hasOv
+            ? `<span class="badge badge-sub">أشغال</span>`
+            : "";
+
+          row += `
+            <td>
+              <button
+                type="button"
+                class="period-btn ${isSelected ? "selected" : ""} ${hasOv ? "has-override" : ""}"
+                onclick="selectSlot('${day}', '${clsName}', '${period}')"
+              >
+                ${content}
+                ${badgeHtml}
+              </button>
+            </td>
+          `;
+        }
+        html += `<tr>${row}</tr>`;
+      }
+
+      tbody.innerHTML = html;
+    }
+
+    function selectSlot(day, className, period) {
+      selectedSlot = { day, className, period };
+      renderClassGrid();
+      renderCandidates();
+    }
+
+    function renderCandidates() {
+      const summaryEl = document.getElementById("selected-slot-summary");
+      const listEl = document.getElementById("candidates-list");
+
+      if (!selectedSlot) {
+        summaryEl.innerHTML = `<div class="stat-label">الحصة المحددة</div><div class="stat-value">اختر حصة من الجدول</div>`;
+        listEl.innerHTML = `<div class="empty-state">اختر أي حصة من جدول الصف لعرض المعلمين المتاحين.</div>`;
+        return;
+      }
+
+      const { day, className, period } = selectedSlot;
+      const eff = getEffectiveCell(day, className, period);
+      const ov = overrides[slotKey(day, className, period)];
+
+      const currentTeacher = eff && eff.teacher ? eff.teacher : "غير محدد";
+      const currentSubject = eff && eff.subject ? eff.subject : "نشاط / عام";
+
+      summaryEl.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <div class="stat-label">الحصة المحددة</div>
+            <div class="stat-value" style="font-size:1.05rem;">${className} • ${day} • ${period}</div>
+            <div style="font-size:0.84rem; color:var(--muted); margin-top:2px;">
+              الحالي: <strong>${currentTeacher}</strong> (${currentSubject})
+              ${ov ? ` — <span style="color:var(--accent); font-weight:700;">معوض بأشغال: ${ov.substituteTeacher}</span>` : ""}
+            </div>
+          </div>
+          ${ov ? `<button class="btn btn-danger-soft" onclick="removeOverride('${day}', '${className}', '${period}')">إلغاء الأشغال</button>` : ""}
+        </div>
+      `;
+
+      const onlyEligible = document.getElementById("show-only-eligible").checked;
+      const preferSameSub = document.getElementById("filter-same-subject").checked;
+
+      let candidates = BASE_DATA.teachers.map(teacher => {
+        const busyInfo = getTeacherBusyInfo(teacher, day, period);
+        const isCurrentSub = ov && ov.substituteTeacher === teacher;
+        const isFree = !busyInfo.busy || isCurrentSub;
+        const teachesThisClass = getTeacherClassCount(teacher, className) > 0;
+        const subjects = getTeacherSubjects(teacher);
+        const sameSubject = eff && eff.subject ? subjects.includes(eff.subject) : false;
+        const dailyLoad = getTeacherDayTotal(teacher, day);
+        const weeklyLoad = getTeacherWeeklyTotal(teacher);
+
+        let score = 0;
+        if (teachesThisClass) score += 100;
+        if (sameSubject) score += 50;
+        score -= dailyLoad * 3;
+        score -= weeklyLoad;
+
+        return {
+          teacher,
+          isFree,
+          busyInfo,
+          teachesThisClass,
+          subjects,
+          sameSubject,
+          dailyLoad,
+          weeklyLoad,
+          isCurrentSub,
+          score
+        };
+      });
+
+      if (preferSameSub) {
+        candidates = candidates.filter(c => c.sameSubject);
+      }
+      if (onlyEligible) {
+        candidates = candidates.filter(c => c.isFree);
+      }
+
+      candidates.sort((a, b) => {
+        if (a.isFree !== b.isFree) return a.isFree ? -1 : 1;
+        return b.score - a.score;
+      });
+
+      if (candidates.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">لا يوجد معلمون متاحون يطابقون خيارات التصفية الحالية في هذه الحصة.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = candidates.map(c => {
+        const statusBadge = c.isCurrentSub
+          ? `<span class="badge badge-sub">معيّن حالياً كأشغال</span>`
+          : c.isFree
+            ? `<span class="badge badge-ok">متاح للتعويض</span>`
+            : `<span class="badge badge-warn">مشغول مع (${c.busyInfo.className})</span>`;
+
+        const classTag = c.teachesThisClass
+          ? `<span class="badge badge-sub">يدرّس الصف ${className}</span>`
+          : `<span class="badge" style="background:#e2e8f0; color:#334155;">لا يدرّس الصف حالياً</span>`;
+
+        const actionBtn = c.isFree
+          ? `<button class="btn ${c.isCurrentSub ? "btn-secondary" : "btn-accent"}" onclick="assignSubstitute('${c.teacher}')">
+               ${c.isCurrentSub ? "محدّد" : "إسناد أشغال"}
+             </button>`
+          : `<span style="font-size:0.78rem; color:var(--danger); font-weight:600;">غير متاح</span>`;
+
+        return `
+          <div class="candidate-card ${c.isFree ? "eligible" : "ineligible"}">
+            <div>
+              <div class="candidate-name">${c.teacher}</div>
+              <div class="candidate-meta">
+                المبحث: ${c.subjects.join(" / ") || "—"} • حصص (${day}): <strong>${c.dailyLoad}</strong> • نصابه الأسبوعي: ${c.weeklyLoad} حصة
+              </div>
+              <div style="margin-top:4px; display:flex; gap:6px; flex-wrap:wrap;">
+                ${statusBadge}
+                ${classTag}
+              </div>
+            </div>
+            <div>${actionBtn}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function assignSubstitute(substituteTeacher) {
+      if (!selectedSlot) return;
+      const { day, className, period } = selectedSlot;
+      const baseCell = BASE_DATA.grid[day]?.[className]?.[period];
+      const subSubjects = getTeacherSubjects(substituteTeacher);
+      const subjectToUse = (baseCell && baseCell.subject && baseCell.subject !== "نشاط")
+        ? baseCell.subject
+        : (subSubjects[0] || "أشغال");
+
+      overrides[slotKey(day, className, period)] = {
+        day,
+        className,
+        period,
+        originalTeacher: baseCell ? baseCell.teacher : null,
+        originalSubject: baseCell ? baseCell.subject : "نشاط",
+        substituteTeacher,
+        subject: subjectToUse
+      };
+
+      saveOverrides();
+      renderClassGrid();
+      renderCandidates();
+      renderTeacherSchedule();
+      showToast(`تم إسناد حصة (${className} - ${period}) للمعلم ${substituteTeacher}`);
+    }
+
+    function removeOverride(day, className, period) {
+      delete overrides[slotKey(day, className, period)];
+      saveOverrides();
+      renderClassGrid();
+      renderCandidates();
+      renderTeacherSchedule();
+      showToast("تم إلغاء حصة الأشغال وإرجاع الحصة لأصلها");
+    }
+
+    function resetAllOverrides() {
+      const hadOverrides = Object.keys(overrides).length > 0;
+      overrides = {};
+      saveOverrides();
+      renderClassGrid();
+      renderCandidates();
+      renderTeacherSchedule();
+      if (hadOverrides) {
+        showToast("تم حذف جميع حصص الأشغال لجميع الأيام وعاد البرنامج لوضعه الطبيعي");
+      } else {
+        showToast("البرنامج في وضعه الطبيعي ولا توجد حصص أشغال مسجلة");
+      }
+    }
+
+    function resetAllData() {
+      overrides = {};
+      BASE_DATA.grid = JSON.parse(JSON.stringify(INITIAL_GRID));
+      persistAllState();
+      updateOverridesTable();
+      renderClassGrid();
+      renderCandidates();
+      renderTeacherSchedule();
+      showToast("تمت إعادة ضبط الجداول وحصص الأشغال للوضع الأصلي");
+    }
+
+    function updateOverridesTable() {
+      const tbody = document.getElementById("overrides-table-body");
+      const countEl = document.getElementById("overrides-count");
+      const list = Object.values(overrides);
+      countEl.textContent = list.length;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">لم يتم إسناد أي حصص أشغال حتى الآن</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(item => `
+        <tr>
+          <td class="day-cell">${item.day}</td>
+          <td>${item.period}</td>
+          <td style="font-weight:700;">${item.className}</td>
+          <td>${item.originalTeacher || "—"} (${item.originalSubject || "—"})</td>
+          <td><span class="slot-sub">${item.substituteTeacher}</span></td>
+          <td class="action-col no-print">
+            <button class="btn btn-danger-soft" style="padding:5px 10px; font-size:0.8rem;"
+              onclick="removeOverride('${item.day}', '${item.className}', '${item.period}')">
+              إزالة
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function exportOverridesJSON() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        overridesCount: Object.keys(overrides).length,
+        overrides: Object.values(overrides)
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "اشغال_الحصص_المعتمدة.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("تم تصدير ملف حصص الأشغال بنجاح");
+    }
+
+    // Export standalone HTML file with all current edits & overrides embedded
+    function exportFullHTML() {
+      const updatedBaseData = JSON.stringify(BASE_DATA);
+      let docHtml = document.documentElement.outerHTML;
+      docHtml = docHtml.replace('<body class="">', '<body class="locked">').replace('<body>', '<body class="locked">');
+      docHtml = docHtml.replace('id="auth-overlay" class="unlocked"', 'id="auth-overlay"');
+      
+      docHtml = docHtml.replace(/const BASE_DATA = \{.*?\};\s*const STORAGE_KEY/, `const BASE_DATA = ${updatedBaseData};
+    const STORAGE_KEY`);
+      
+      const blob = new Blob(["<!DOCTYPE html>
+" + docHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "نظام_الجداول_والاشغال_المحدث.html";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("تم تصدير الملف الكامل شاملاً كافة التعديلات!");
+    }
+
+    // Initialize App & MongoDB Sync
+    populateTeachers();
+    populateClasses();
+    updateOverridesTable();
+
+    if (window.MongoStorage) {
+      MongoStorage.init();
+      if (MongoStorage.isConfigured()) {
+        pullFromMongo(false);
+      }
+    }
+  </script>
+</body></html>
