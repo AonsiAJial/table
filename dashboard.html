@@ -715,6 +715,13 @@
     const MONGO_API_URL = (typeof window.MONGO_API_URL === "string" && window.MONGO_API_URL.trim())
       ? window.MONGO_API_URL.trim()
       : (new URLSearchParams(window.location.search).get("mongoApi") || "");
+    const GITHUB_SYNC_CONFIG = window.GITHUB_SYNC_CONFIG || {
+      owner: "",
+      repo: "",
+      branch: "main",
+      path: "data/school_schedule_state.json",
+      token: ""
+    };
     const MONGO_URI = "mongodb+srv://thaherdfg_db_user:<db_password>@cluster0.tndqbrj.mongodb.net/";
     const MONGO_DOC_ID = (typeof window.MONGO_DOC_ID === "string" && window.MONGO_DOC_ID.trim())
       ? window.MONGO_DOC_ID.trim()
@@ -1409,7 +1416,7 @@
     updateOverridesTable();
 
     if (window.MongoStorage) {
-      MongoStorage.init({ mongoUri: MONGO_URI, apiUrl: MONGO_API_URL, docId: MONGO_DOC_ID });
+      MongoStorage.init({ mongoUri: MONGO_URI, apiUrl: MONGO_API_URL, docId: MONGO_DOC_ID, github: GITHUB_SYNC_CONFIG });
       if (MongoStorage.isConfigured()) {
         pullFromMongo(true);
       }
