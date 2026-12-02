@@ -1,11 +1,18 @@
 (function (global) {
-  const CONFIG_KEY = "school_mongo_auto_config_v1";
-  const DEFAULT_MONGO_URI = "mongodb+srv://thaherdfg_db_user:A123456789@cluster0.tndqbrj.mongodb.net/";
+  const CONFIG_KEY = "school_mongo_github_auto_config_v1";
+  const DEFAULT_MONGO_URI = 'mongodb+srv://thaherdfg_db_user:<db_password>@cluster0.tndqbrj.mongodb.net/';
 
   const DEFAULT_CONFIG = {
     mongoUri: DEFAULT_MONGO_URI,
     apiUrl: "",
     docId: "main_school_2026_2027",
+    github: {
+      owner: "",
+      repo: "",
+      branch: "main",
+      path: "data/school_schedule_state.json",
+      token: ""
+    },
     autoSync: true,
     lastSyncAt: null
   };
@@ -21,10 +28,17 @@
     try {
       const raw = localStorage.getItem(CONFIG_KEY);
       if (raw) {
-        return { ...DEFAULT_CONFIG, ...JSON.parse(raw), mongoUri: DEFAULT_MONGO_URI, autoSync: true };
+        const parsed = JSON.parse(raw);
+        return {
+          ...DEFAULT_CONFIG,
+          ...parsed,
+          mongoUri: DEFAULT_MONGO_URI,
+          github: { ...DEFAULT_CONFIG.github, ...(parsed.github || {}) },
+          autoSync: true
+        };
       }
     } catch (e) {}
-    return { ...DEFAULT_CONFIG };
+    return { ...DEFAULT_CONFIG, github: { ...DEFAULT_CONFIG.github } };
   }
 
   function persistConfig() {
@@ -33,8 +47,17 @@
     } catch (e) {}
   }
 
-  function isConfigured() {
+  function isApiConfigured() {
     return Boolean(config.apiUrl && config.apiUrl.trim().length > 0);
+  }
+
+  function isGitHubConfigured() {
+    const gh = config.github || {};
+    return Boolean(gh.owner && gh.repo && gh.path && gh.token);
+  }
+
+  function isConfigured() {
+    return isApiConfigured() || isGitHubConfigured();
   }
 
   function getEndpointUrl() {
@@ -60,19 +83,20 @@
 
   function updateStatusUI() {
     if (!isConfigured()) {
-      setBadgeState("", "🍃 حفظ محلي (رابط Mongo جاهز — عيّن API للاتصال المباشر)");
+      setBadgeState("", "🍃 حفظ محلي (اربط API الخادم أو GitHub للحفظ في MongoDB)");
       return;
     }
     if (isSyncing) {
-      setBadgeState("syncing", "🔄 جاري الحفظ التلقائي في MongoDB...");
+      setBadgeState("syncing", "🔄 جاري الحفظ التلقائي إلى MongoDB...");
       return;
     }
     const timeLabel = config.lastSyncAt
       ? new Date(config.lastSyncAt).toLocaleTimeString("ar-JO", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
       : "";
+    const targetLabel = isApiConfigured() ? "MongoDB" : "GitHub + MongoDB";
     setBadgeState(
       "connected",
-      timeLabel ? `☁️ MongoDB نشط تلقائياً (${timeLabel})` : "☁️ MongoDB نشط تلقائياً"
+      timeLabel ? `☁️ حفظ تلقائي نشط (${targetLabel} • ${timeLabel})` : `☁️ حفظ تلقائي نشط (${targetLabel})`
     );
   }
 
@@ -81,6 +105,116 @@
       localStorage.setItem(gridKey, JSON.stringify(grid));
       localStorage.setItem(overridesKey, JSON.stringify(overrides));
     } catch (e) {}
+  }
+
+  function encodeBase64Utf8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
+  }
+
+  function decodeBase64Utf8(base64Str) {
+    const clean = (base64Str || "").replace(/\n/g, "");
+    const binary = atob(clean);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new TextDecoder().decode(bytes);
+  }
+
+  async function pushToApi(payload) {
+    const endpoint = getEndpointUrl();
+    const response = await fetch(endpoint, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) {
+      const fallbackResp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!fallbackResp.ok) {
+        throw new Error(`API HTTP ${fallbackResp.status}`);
+      }
+    }
+  }
+
+  async function pullFromApi() {
+    const endpoint = getEndpointUrl();
+    const response = await fetch(endpoint, {
+      method: "GET",
+      headers: { "Accept": "application/json" }
+    });
+    if (!response.ok) {
+      throw new Error(`API HTTP ${response.status}`);
+    }
+    const rawJson = await response.json();
+    return (rawJson && rawJson.data && typeof rawJson.data === "object") ? rawJson.data : rawJson;
+  }
+
+  async function pushToGitHubFile(payload) {
+    const gh = config.github;
+    const cleanPath = gh.path.replace(/^\/+/, "");
+    const apiBase = `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/${cleanPath}`;
+    const refQuery = gh.branch ? `?ref=${encodeURIComponent(gh.branch)}` : "";
+
+    let sha = undefined;
+    const existingResp = await fetch(`${apiBase}${refQuery}`, {
+      headers: {
+        "Authorization": `Bearer ${gh.token}`,
+        "Accept": "application/vnd.github+json"
+      }
+    });
+    if (existingResp.ok) {
+      const existingData = await existingResp.json();
+      sha = existingData.sha;
+    }
+
+    const putResp = await fetch(apiBase, {
+      method: "PUT",
+      headers: {
+        "Authorization": `Bearer ${gh.token}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: `Auto-sync schedule & ashghal (${payload.updatedAt})`,
+        content: encodeBase64Utf8(JSON.stringify(payload, null, 2)),
+        branch: gh.branch || "main",
+        ...(sha ? { sha } : {})
+      })
+    });
+
+    if (!putResp.ok) {
+      throw new Error(`GitHub HTTP ${putResp.status}`);
+    }
+  }
+
+  async function pullFromGitHubFile() {
+    const gh = config.github;
+    const cleanPath = gh.path.replace(/^\/+/, "");
+    const refQuery = gh.branch ? `?ref=${encodeURIComponent(gh.branch)}` : "";
+    const url = `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/${cleanPath}${refQuery}`;
+
+    const resp = await fetch(url, {
+      headers: {
+        "Authorization": `Bearer ${gh.token}`,
+        "Accept": "application/vnd.github+json"
+      }
+    });
+    if (resp.status === 404) return null;
+    if (!resp.ok) throw new Error(`GitHub GET HTTP ${resp.status}`);
+
+    const fileJson = await resp.json();
+    if (!fileJson || !fileJson.content) return null;
+    const decodedText = decodeBase64Utf8(fileJson.content);
+    return JSON.parse(decodedText);
   }
 
   async function pushState(grid, overrides, silent = true, onToast = null) {
@@ -106,22 +240,11 @@
     };
 
     try {
-      const endpoint = getEndpointUrl();
-      const response = await fetch(endpoint, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-
-      if (!response.ok) {
-        const fallbackResp = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (!fallbackResp.ok) {
-          throw new Error(`HTTP ${fallbackResp.status}`);
-        }
+      if (isApiConfigured()) {
+        await pushToApi(payload);
+      }
+      if (isGitHubConfigured()) {
+        await pushToGitHubFile(payload);
       }
 
       config.lastSyncAt = new Date().toISOString();
@@ -130,7 +253,7 @@
       updateStatusUI();
 
       if (!silent && typeof onToast === "function") {
-        onToast("✅ تم الحفظ التلقائي في MongoDB");
+        onToast("✅ تم الحفظ التلقائي بنجاح");
       }
 
       if (hasPendingPush && lastStateProvider) {
@@ -141,9 +264,9 @@
       return { ok: true };
     } catch (err) {
       isSyncing = false;
-      setBadgeState("error", "⚠️ تعذر الحفظ في MongoDB");
+      setBadgeState("error", "⚠️ تعذر الحفظ التلقائي — محفوظ محلياً");
       if (!silent && typeof onToast === "function") {
-        onToast("⚠️ فشل الحفظ التلقائي في MongoDB — تم الحفظ محلياً");
+        onToast("⚠️ تعذر الحفظ السحابي — تم الحفظ محلياً");
       }
       return { ok: false, error: err };
     }
@@ -159,20 +282,13 @@
     updateStatusUI();
 
     try {
-      const endpoint = getEndpointUrl();
-      const response = await fetch(endpoint, {
-        method: "GET",
-        headers: { "Accept": "application/json" }
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+      let doc = null;
+      if (isApiConfigured()) {
+        doc = await pullFromApi();
       }
-
-      const rawJson = await response.json();
-      const doc = (rawJson && rawJson.data && typeof rawJson.data === "object")
-        ? rawJson.data
-        : rawJson;
+      if ((!doc || (!doc.grid && !doc.overrides)) && isGitHubConfigured()) {
+        doc = await pullFromGitHubFile();
+      }
 
       config.lastSyncAt = new Date().toISOString();
       persistConfig();
@@ -181,7 +297,7 @@
 
       if (doc && (doc.grid || doc.overrides)) {
         if (!silent && typeof onToast === "function") {
-          onToast("✅ تمت مزامنة البيانات من MongoDB");
+          onToast("✅ تمت مزامنة أحدث التعديلات");
         }
         return {
           ok: true,
@@ -195,9 +311,9 @@
       return { ok: true, data: null };
     } catch (err) {
       isSyncing = false;
-      setBadgeState("error", "⚠️ تعذر الجلب من MongoDB");
+      setBadgeState("error", "⚠️ تعذر الجلب التلقائي");
       if (!silent && typeof onToast === "function") {
-        onToast("⚠️ تعذر جلب البيانات من MongoDB");
+        onToast("⚠️ تعذر جلب البيانات السحابية");
       }
       return { ok: false, error: err };
     }
@@ -227,6 +343,9 @@
     if (typeof options.docId === "string" && options.docId.trim()) {
       config.docId = options.docId.trim();
     }
+    if (options.github && typeof options.github === "object") {
+      config.github = { ...config.github, ...options.github };
+    }
     config.autoSync = true;
     persistConfig();
     updateStatusUI();
@@ -237,6 +356,8 @@
     DEFAULT_MONGO_URI,
     init,
     isConfigured,
+    isApiConfigured,
+    isGitHubConfigured,
     updateStatusUI,
     saveLocal,
     pushState,
