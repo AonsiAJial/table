@@ -972,11 +972,12 @@
       e.preventDefault();
       const input = document.getElementById("auth-password-input");
       const err = document.getElementById("auth-error-msg");
-      if (input.value === ACCESS_PASS) {
+      if (input.value === "Aonsi2027") {
         try { sessionStorage.setItem(AUTH_SESSION_KEY, "1"); } catch (ex) {}
         err.style.display = "none";
         unlockApp();
       } else {
+        err.textContent = "❌ كلمة المرور غير صحيحة، يرجى المحاولة مرة أخرى.";
         err.style.display = "block";
         input.value = "";
         input.focus();
@@ -990,6 +991,7 @@
           return;
         }
       } catch (ex) {}
+      document.body.classList.add("locked");
       window.addEventListener("DOMContentLoaded", () => {
         const inp = document.getElementById("auth-password-input");
         if (inp) inp.focus();
@@ -1850,6 +1852,7 @@
       let docHtml = document.documentElement.outerHTML;
       docHtml = docHtml.replace('<body class="">', '<body class="locked">').replace('<body>', '<body class="locked">');
       docHtml = docHtml.replace('id="auth-overlay" class="unlocked"', 'id="auth-overlay"');
+      docHtml = docHtml.replace(/sessionStorage\.setItem\(AUTH_SESSION_KEY, "1"\);?/g, '');
       
       docHtml = docHtml.replace(/const BASE_DATA = \{.*?\};\s*const STORAGE_KEY/, `const BASE_DATA = ${updatedBaseData};
     const STORAGE_KEY`);
