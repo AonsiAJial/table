@@ -1,6 +1,6 @@
 (function (global) {
   const CONFIG_KEY = "school_mongo_github_auto_config_v1";
-  const DEFAULT_MONGO_URI = 'mongodb+srv://thaherdfg_db_user:<db_password>@cluster0.tndqbrj.mongodb.net/';
+  const DEFAULT_MONGO_URI = 'mongodb+srv://thaherdfg_db_user:A123456789@cluster0.tndqbrj.mongodb.net/';
 
   const DEFAULT_CONFIG = {
     mongoUri: DEFAULT_MONGO_URI,
