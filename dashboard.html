@@ -714,7 +714,7 @@
     // يمكن تمرير رابط Mongo API عبر window.MONGO_API_URL أو ?mongoApi=...
     const MONGO_API_URL = (typeof window.MONGO_API_URL === "string" && window.MONGO_API_URL.trim())
       ? window.MONGO_API_URL.trim()
-      : (new URLSearchParams(window.location.search).get("mongoApi") || "");
+      : (new URLSearchParams(window.location.search).get("mongoApi") || "https://table-3-spmr.onrender.com/api/schedule");
     const GITHUB_SYNC_CONFIG = window.GITHUB_SYNC_CONFIG || {
       owner: "",
       repo: "",
@@ -796,8 +796,12 @@
       if (!window.MongoStorage) return;
       const res = await MongoStorage.pullState(silent, showToast);
       if (res.ok && res.data) {
-        if (res.data.grid) BASE_DATA.grid = res.data.grid;
-        if (res.data.overrides) overrides = res.data.overrides;
+        if (res.data.grid && typeof res.data.grid === "object") {
+          BASE_DATA.grid = res.data.grid;
+        }
+        if (res.data.overrides && typeof res.data.overrides === "object") {
+          overrides = res.data.overrides;
+        }
         MongoStorage.saveLocal(GRID_STORAGE_KEY, STORAGE_KEY, BASE_DATA.grid, overrides);
         updateOverridesTable();
         renderClassGrid();
