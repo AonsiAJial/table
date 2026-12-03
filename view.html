@@ -406,8 +406,8 @@
       <button class="tab-btn" data-tab="ashghal-view-tab" onclick="switchTab('ashghal-view-tab')">
         📋 سجل حصص الأشغال والتعويض
       </button>
-      <span id="cloud-status-badge" class="cloud-status-pill">
-        🍃 جارٍ الاتصال بـ MongoDB...
+      <span id="cloud-status-badge" class="cloud-status-pill connected">
+        🟢 متصل مباشرة بـ MongoDB
       </span>
     </nav>
 
@@ -600,7 +600,7 @@
       window.MONGO_API_URL = state.apiUrl;
       window.MONGO_DOC_ID = state.docId;
 
-      setStatusBadge("connected", "🍃 متصل بـ MongoDB (JSON تلقائي)");
+      setStatusBadge("connected", "🟢 متصل مباشرة بـ MongoDB");
     },
 
     isConfigured() {
@@ -641,7 +641,9 @@
       if (!endpoint) return { ok: false, data: null };
 
       try {
-        setStatusBadge("syncing", "⏳ جارٍ تحميل الأشغال من MongoDB...");
+        if (!silent) {
+          setStatusBadge("syncing", "⏳ جارٍ تحديث البيانات من MongoDB...");
+        }
         const sep = endpoint.includes("?") ? "&" : "?";
         const res = await fetch(`${endpoint}${sep}_t=${Date.now()}`, {
           method: "GET",
@@ -653,13 +655,10 @@
         }
 
         const remoteData = json.data || json || null;
-        if (remoteData) {
-          this.saveLocal(state.gridKey, state.overridesKey, remoteData.grid, remoteData.overrides || {});
-        }
-        setStatusBadge("connected", "🍃 محفوظ على MongoDB (JSON)");
+        setStatusBadge("connected", "🟢 متصل مباشرة بـ MongoDB");
         return { ok: true, data: remoteData };
       } catch (err) {
-        setStatusBadge("error", "⚠️ تعذر المزامنة مع MongoDB");
+        setStatusBadge("error", "⚠️ تعذر الاتصال بـ MongoDB");
         if (!silent && typeof onNotify === "function") {
           onNotify("تعذر جلب البيانات من MongoDB: " + err.message);
         }
@@ -1194,19 +1193,20 @@
             : {};
 
           const nextSig = getSignature(nextGrid, nextOverrides);
-          const changed = nextSig !== lastSignature;
+          const changed = lastSignature !== "" && nextSig !== lastSignature;
+          const isInitial = lastSignature === "";
 
           BASE_DATA.grid = nextGrid;
           overrides = nextOverrides;
           lastSignature = nextSig;
 
-          if (changed) {
+          if (isInitial || changed) {
             renderAllViews();
-            if (notifyOnChange) {
-              showToast("🍃 تم تحديث التعديلات وحصص الأشغال فوراً من MongoDB");
+            if (changed && notifyOnChange) {
+              showToast("🟢 تم تحديث الجدول وحصص الأشغال مباشرة من MongoDB");
             }
           }
-          setLiveBadge(`🍃 متصل بـ MongoDB • فوري (${formatTimeNow()})`, "connected");
+          setLiveBadge("🟢 متصل مباشرة بـ MongoDB", "connected");
           return true;
         }
       } catch (e) {
@@ -1227,11 +1227,9 @@
       refreshFromMongo(true, true);
     });
 
-    // بدء الجلب المباشر من MongoDB فوراً ثم الاستعلام الدوري الفوري
+    // بدء الاتصال الفوري المباشر بقاعدة MongoDB دون إعادة تحميل الصفحة
     renderAllViews();
-    refreshFromMongo(true, false).then(() => {
-      renderAllViews();
-    });
+    refreshFromMongo(true, false);
 
     setInterval(() => {
       if (document.visibilityState === "visible") {
