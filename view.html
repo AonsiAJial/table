@@ -915,9 +915,41 @@
       `).join("");
     }
 
-    async function pullDirectFromApi(silent = true) {
-      if (!MONGO_API_URL) return false;
-      setStatus("⏳ جاري جلب التحديثات...", "syncing");
+    let lastKnownSignature = "";
+    let isPulling = false;
+    const AUTO_REFRESH_INTERVAL_MS = 10000; // فحص تلقائي كل 10 ثوانٍ
+
+    function computeStateSignature(gridObj, overridesObj) {
+      try {
+        return JSON.stringify({ g: gridObj, o: overridesObj });
+      } catch (e) {
+        return String(Date.now());
+      }
+    }
+
+    function applyUpdatedViews(notifyUser = false) {
+      populateTeachers(document.getElementById("teacher-search").value);
+      populateClasses();
+      updateOverridesTable();
+      if (notifyUser) {
+        showToast("🔄 تم تحديث الجدول وحصص الأشغال تلقائياً");
+      }
+    }
+
+    function formatTimeNow() {
+      return new Date().toLocaleTimeString("ar-JO", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    async function pullDirectFromApi(silent = true, notifyOnChange = true) {
+      if (!MONGO_API_URL || isPulling) return false;
+      isPulling = true;
+      if (!silent) {
+        setStatus("⏳ جاري جلب التحديثات...", "syncing");
+      }
       try {
         const url = new URL(MONGO_API_URL);
         url.searchParams.set("docId", MONGO_DOC_ID);
@@ -927,51 +959,81 @@
         const json = await resp.json();
         const data = json?.data || json;
         if (data && typeof data === "object") {
-          if (data.grid && typeof data.grid === "object") {
-            BASE_DATA.grid = data.grid;
+          const nextGrid = (data.grid && typeof data.grid === "object") ? data.grid : BASE_DATA.grid;
+          const nextOverrides = (data.overrides && typeof data.overrides === "object") ? data.overrides : overrides;
+          const nextSig = computeStateSignature(nextGrid, nextOverrides);
+          const hasChanged = nextSig !== lastKnownSignature;
+
+          if (hasChanged) {
+            BASE_DATA.grid = nextGrid;
+            overrides = nextOverrides;
+            lastKnownSignature = nextSig;
             try { localStorage.setItem(GRID_STORAGE_KEY, JSON.stringify(BASE_DATA.grid)); } catch (e) {}
-          }
-          if (data.overrides && typeof data.overrides === "object") {
-            overrides = data.overrides;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides)); } catch (e) {}
+            applyUpdatedViews(notifyOnChange);
           }
-          setStatus("🟢 محدّث (عرض فقط)", "connected");
+
+          setStatus(`🟢 تحديث تلقائي نشط (${formatTimeNow()})`, "connected");
           return true;
         }
       } catch (e) {
-        setStatus("👁️ عرض محلي (بدون اتصال بالسيرفر)", "");
+        setStatus("👁️ عرض محلي (إعادة المحاولة تلقائياً...)", "");
+      } finally {
+        isPulling = false;
       }
       return false;
     }
 
     async function refreshFromSource(silent = false) {
+      const prevSig = lastKnownSignature;
       loadLocalState();
-      populateTeachers(document.getElementById("teacher-search").value);
-      populateClasses();
-      updateOverridesTable();
-
-      const synced = await pullDirectFromApi(silent);
-      if (synced) {
-        populateTeachers(document.getElementById("teacher-search").value);
-        populateClasses();
-        updateOverridesTable();
+      const localSig = computeStateSignature(BASE_DATA.grid, overrides);
+      if (localSig !== prevSig) {
+        lastKnownSignature = localSig;
+        applyUpdatedViews(false);
       }
+
+      const synced = await pullDirectFromApi(silent, !silent);
       if (!silent) {
         showToast(synced ? "تم تحديث الجداول وحصص الأشغال من الخادم" : "تم عرض البيانات المحلية المحفوظة");
       }
     }
 
+    // مزامنة فورية عند حدوث أي تعديل من لوحة الإدارة في نفس المتصفح (Storage Event)
+    window.addEventListener("storage", (event) => {
+      if (event.key === GRID_STORAGE_KEY || event.key === STORAGE_KEY) {
+        loadLocalState();
+        const nextSig = computeStateSignature(BASE_DATA.grid, overrides);
+        if (nextSig !== lastKnownSignature) {
+          lastKnownSignature = nextSig;
+          applyUpdatedViews(true);
+        }
+      }
+    });
+
+    // تحديث تلقائي فوري عند عودة مشرف الطابق لتبويب المتصفح أو فتح الشاشة
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        pullDirectFromApi(true, true);
+      }
+    });
+    window.addEventListener("focus", () => {
+      pullDirectFromApi(true, true);
+    });
+
+    // تحميل أولي + جدولة التحديث التلقائي الدوري كل 10 ثوانٍ
     loadLocalState();
+    lastKnownSignature = computeStateSignature(BASE_DATA.grid, overrides);
     populateTeachers();
     populateClasses();
     updateOverridesTable();
-    pullDirectFromApi(true).then(synced => {
-      if (synced) {
-        populateTeachers(document.getElementById("teacher-search").value);
-        populateClasses();
-        updateOverridesTable();
+
+    pullDirectFromApi(true, false);
+    setInterval(() => {
+      if (document.visibilityState === "visible") {
+        pullDirectFromApi(true, true);
       }
-    });
+    }, AUTO_REFRESH_INTERVAL_MS);
   </script>
 </body>
 </html>
