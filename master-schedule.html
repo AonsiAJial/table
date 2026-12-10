@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>البرنامج المدرسي العام الشامل — 2026/2027</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --primary: #1e3a8a;
+      --primary-dark: #172554;
+      --accent: #0f766e;
+      --border: #94a3b8;
+      --border-light: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --day-1: #eff6ff;
+      --day-2: #f0fdf4;
+      --day-3: #fefce8;
+      --day-4: #fdf2f8;
+      --day-5: #f5f3ff;
+      --sub-bg: #fef3c7;
+      --sub-border: #d97706;
+      --act-bg: #e0f2fe;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      line-height: 1.3;
+    }
+
+    /* شريط التحكم العلوي (يختفي عند الطباعة) */
+    .control-bar {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .control-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 10px;
+    }
+
+    .brand-title h1 {
+      font-size: 1.15rem;
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .brand-title p {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .sync-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+    }
+
+    .status-pill.connected {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #86efac;
+    }
+
+    .status-pill.syncing {
+      background: #dbeafe;
+      color: #1e40af;
+      border-color: #93c5fd;
+    }
+
+    .status-pill.offline {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #fcd34d;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      justify-content: space-between;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .group-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      font-size: 0.8rem;
+    }
+
+    .btn {
+      border: 1px solid var(--border-light);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-accent:hover {
+      background: #115e59;
+    }
+
+    .custom-print-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .custom-print-box input,
+    .custom-print-box select {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 3px 6px;
+      background: #fff;
+    }
+
+    .custom-print-box input[type="number"] {
+      width: 56px;
+      text-align: center;
+    }
+
+    /* حاوية الورقة والجدول الشامل */
+    .print-sheet-wrapper {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      overflow-x: auto;
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--primary);
+    }
+
+    .sheet-header h2 {
+      font-size: 1.05rem;
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .sheet-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      font-size: 0.75rem;
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+      border: 1px solid #94a3b8;
+    }
+
+    /* الجدول الأفقي الموحد: الصفوف عمودياً، والأيام أفقياً وبداخل كل يوم الحصص 1-8 */
+    table.master-grid {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 10px;
+      border: 2px solid #1e293b;
+    }
+
+    table.master-grid th,
+    table.master-grid td {
+      border: 1px solid #94a3b8;
+      text-align: center;
+      vertical-align: middle;
+      padding: 2px 1px;
+      word-wrap: break-word;
+      overflow: hidden;
+    }
+
+    /* عمود اسم الصف مثبت أفقياً عند التمرير */
+    table.master-grid th.class-col,
+    table.master-grid td.class-cell {
+      width: 58px;
+      min-width: 58px;
+      max-width: 58px;
+      background: #1e3a8a;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 11px;
+      position: sticky;
+      right: 0;
+      z-index: 3;
+      border-left: 2px solid #0f172a;
+    }
+
+    table.master-grid td.class-cell {
+      background: #f8fafc;
+      color: #0f172a;
+      border-left: 2px solid #1e293b;
+    }
+
+    /* ترويسة الأيام (5 أيام بجانب بعض) */
+    table.master-grid th.day-header {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 2px;
+      color: #0f172a;
+      border-left: 2px solid #1e293b;
+      border-bottom: 1.5px solid #1e293b;
+    }
+
+    table.master-grid th.day-0 { background: #dbeafe; }
+    table.master-grid th.day-1 { background: #dcfce7; }
+    table.master-grid th.day-2 { background: #fef9c3; }
+    table.master-grid th.day-3 { background: #fce7f3; }
+    table.master-grid th.day-4 { background: #ede9fe; }
+
+    /* ترويسة أرقام الحصص 1-8 داخل كل يوم */
+    table.master-grid th.period-header {
+      font-size: 10px;
+      font-weight: 800;
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 3px 0;
+      border-bottom: 2px solid #1e293b;
+    }
+
+    /* فاصل سميك بين كل يوم واليوم الذي يليه */
+    .day-end-border {
+      border-left: 2px solid #1e293b !important;
+    }
+
+    /* تلوين خلفية الأعمدة حسب اليوم لسهولة القراءة البصرية */
+    td.day-bg-0 { background: #ffffff; }
+    td.day-bg-1 { background: #f8fafc; }
+    td.day-bg-2 { background: #ffffff; }
+    td.day-bg-3 { background: #f8fafc; }
+    td.day-bg-4 { background: #ffffff; }
+
+    /* تمييز خلية الحصة */
+    .cell-subj {
+      display: block;
+      font-weight: 800;
+      color: #0f172a;
+      font-size: 9.5px;
+      line-height: 1.15;
+    }
+
+    .cell-teach {
+      display: block;
+      font-weight: 600;
+      color: #334155;
+      font-size: 8.8px;
+      line-height: 1.1;
+      margin-top: 1px;
+    }
+
+    /* خلية الأشغال / المعلم البديل */
+    td.is-substitute {
+      background: var(--sub-bg) !important;
+      box-shadow: inset 0 0 0 1px var(--sub-border);
+    }
+
+    td.is-substitute .cell-subj {
+      color: #92400e;
+    }
+
+    td.is-substitute .cell-teach {
+      color: #b45309;
+      font-weight: 800;
+    }
+
+    /* خلية النشاط */
+    td.is-activity {
+      background: var(--act-bg) !important;
+    }
+
+    /* خلية فارغة */
+    td.is-empty {
+      color: #cbd5e1;
+      font-size: 9px;
+    }
+
+    /* تمييز الصف عند اختيار معلم أو صف للتصفية */
+    tr.dimmed-row {
+      display: none;
+    }
+
+    td.highlight-teacher {
+      background: #bbf7d0 !important;
+      outline: 1.5px solid #15803d;
+    }
+
+    @media print {
+      body {
+        padding: 0;
+        background: #ffffff;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-sheet-wrapper {
+        box-shadow: none;
+        border-radius: 0;
+        padding: 0;
+        overflow: visible;
+      }
+
+      table.master-grid {
+        width: 100%;
+        font-size: 8.5px;
+      }
+
+      table.master-grid th.class-col,
+      table.master-grid td.class-cell {
+        position: static;
+        width: 46px;
+        min-width: 46px;
+        max-width: 46px;
+        font-size: 9.5px;
+      }
+
+      .cell-subj {
+        font-size: 8.2px;
+      }
+
+      .cell-teach {
+        font-size: 7.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- لوحة التحكم والطباعة (تختفي تلقائياً عند الطباعة) -->
+  <div class="control-bar no-print">
+    <div class="control-top">
+      <div class="brand-title">
+        <h1>البرنامج المدرسي العام الموحد — 2026/2027</h1>
+        <p>جميع الصفوف مرتبة أفقياً والأيام متجاورة بالحِصص (1 – 8) في صفحة واحدة متصلة بـ MongoDB</p>
+      </div>
+      <div class="sync-box">
+        <span id="sync-status-pill" class="status-pill">⏳ جارٍ التهيئة...</span>
+        <span id="last-update-label" style="font-size:0.75rem;color:#475569;"></span>
+        <button class="btn btn-accent" onclick="manualSync()">🔄 تحديث الآن</button>
+      </div>
+    </div>
+
+    <div class="toolbar-row">
+      <!-- أزرار الطباعة السريعة بأي قياس -->
+      <div class="btn-group">
+        <span class="group-label">🖨️ طباعة سريعة بقياس:</span>
+        <button class="btn btn-primary" onclick="printPreset('A3', 'landscape', 420, 297, 100)">A3 أفقي (موصى به)</button>
+        <button class="btn btn-primary" onclick="printPreset('A4', 'landscape', 297, 210, 74)">A4 أفقي (صفحة واحدة)</button>
+        <button class="btn" onclick="printPreset('A2', 'landscape', 594, 420, 125)">A2 أفقي</button>
+        <button class="btn" onclick="printPreset('A1', 'landscape', 841, 594, 150)">A1 أفقي</button>
+        <button class="btn" onclick="printPreset('A0', 'landscape', 1189, 841, 175)">A0 بوستر</button>
+        <button class="btn" onclick="printPreset('Legal', 'landscape', 356, 216, 85)">Legal أفقي</button>
+      </div>
+
+      <!-- قياس مخصص بالكامل -->
+      <div class="custom-print-box">
+        <span class="group-label">📐 قياس مخصص:</span>
+        <select id="custom-size-select" onchange="toggleCustomDimensions()">
+          <option value="A3">A3</option>
+          <option value="A4">A4</option>
+          <option value="A2">A2</option>
+          <option value="A1">A1</option>
+          <option value="A0">A0</option>
+          <option value="Letter">Letter</option>
+          <option value="Legal">Legal</option>
+          <option value="CUSTOM">مخصص (مم)</option>
+        </select>
+        <span id="custom-mm-inputs" style="display:none;align-items:center;gap:3px;">
+          <input type="number" id="custom-w" value="420" min="50" max="3000" title="العرض بالمليمتر" />
+          <span>×</span>
+          <input type="number" id="custom-h" value="297" min="50" max="3000" title="الارتفاع بالمليمتر" />
+          <span>مم</span>
+        </span>
+        <select id="custom-orient">
+          <option value="landscape">أفقي (Landscape)</option>
+          <option value="portrait">عمودي (Portrait)</option>
+        </select>
+        <label style="font-size:0.75rem;">مقياس:</label>
+        <input type="number" id="custom-scale" value="100" min="30" max="200" title="نسبة التكبير/التصغير %" />
+        <span style="font-size:0.75rem;">%</span>
+        <button class="btn btn-primary" onclick="printFromCustomControls()">🖨️ طباعة</button>
+      </div>
+    </div>
+
+    <div class="toolbar-row">
+      <!-- أدوات التصفية والتمييز -->
+      <div class="btn-group">
+        <span class="group-label">🔍 تصفية / تمييز:</span>
+        <select id="grade-filter" onchange="applyFilters()">
+          <option value="ALL">جميع الصفوف (تاسع، ثامن، سابع، سادس)</option>
+          <option value="تاسع">صفوف التاسع فقط</option>
+          <option value="ثامن">صفوف الثامن فقط</option>
+          <option value="سابع">صفوف السابع فقط</option>
+          <option value="سادس">صفوف السادس فقط</option>
+        </select>
+
+        <select id="teacher-highlight" onchange="applyFilters()">
+          <option value="">— تمييز حصص معلم محدد —</option>
+        </select>
+
+        <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+          <input type="checkbox" id="toggle-teacher-name" checked onchange="renderMasterTable()" />
+          إظهار اسم المعلم داخل الخلية
+        </label>
+      </div>
+
+      <div id="stats-summary" style="font-size:0.78rem;font-weight:700;color:#1e3a8a;"></div>
+    </div>
+  </div>
+
+  <!-- ورقة الطباعة والجدول الشامل -->
+  <div class="print-sheet-wrapper" id="print-sheet-wrapper">
+    <div class="sheet-header">
+      <div>
+        <h2>البرنامج الأسبوعي العام لجميع الصفوف — 2026/2027</h2>
+        <div class="sheet-meta" id="sheet-subtitle">مرتب حسب الشعب الصفية والأيام الدراسية (الحصص 1 إلى 8)</div>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#fef3c7;border-color:#d97706;"></span> حصة أشغال / بديل</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#e0f2fe;border-color:#0284c7;"></span> نشاط</span>
+      </div>
+    </div>
+
+    <table class="master-grid" id="master-schedule-table">
+      <thead id="master-thead"></thead>
+      <tbody id="master-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- استدعاء ملف الربط والمزامنة مع MongoDB المستخرج من dashboard.html -->
+  <script src="school-master-sync.js"></script>
+  <script>
+    let syncEngine = null;
+
+    function formatArabicTime(isoStr) {
+      if (!isoStr) return "";
+      try {
+        const d = new Date(isoStr);
+        return "آخر تحديث: " + d.toLocaleTimeString("ar-JO", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function updateStatusUI({ state, text, timestamp }) {
+      const pill = document.getElementById("sync-status-pill");
+      const timeLabel = document.getElementById("last-update-label");
+      if (pill) {
+        pill.className = "status-pill " + (state || "");
+        pill.textContent = text;
+      }
+      if (timeLabel && timestamp) {
+        timeLabel.textContent = formatArabicTime(timestamp);
+      }
+    }
+
+    function populateTeacherFilter(teachers) {
+      const select = document.getElementById("teacher-highlight");
+      const currentVal = select.value;
+      select.innerHTML = '<option value="">— تمييز حصص معلم محدد —</option>';
+      (teachers || []).forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t;
+        opt.textContent = t;
+        select.appendChild(opt);
+      });
+      if (currentVal) select.value = currentVal;
+    }
+
+    function renderMasterTable() {
+      if (!syncEngine) return;
+      const { data } = syncEngine;
+      const days = data.days || [];
+      const periods = data.periods || [];
+      const classes = data.classes || [];
+      const showTeacher = document.getElementById("toggle-teacher-name").checked;
+
+      const thead = document.getElementById("master-thead");
+      const tbody = document.getElementById("master-tbody");
+
+      // 1. بناء صف ترويسة الأيام (الأحد - الإثنين - الثلاثاء - الأربعاء - الخميس بجانب بعض)
+      let headRow1 = `<tr><th class="class-col" rowspan="2">الصف / اليوم</th>`;
+      days.forEach((day, dIdx) => {
+        const shortDay = day.replace("يوم ", "");
+        headRow1 += `<th class="day-header day-${dIdx}" colspan="${periods.length}">${shortDay}</th>`;
+      });
+      headRow1 += `</tr>`;
+
+      // 2. بناء صف أرقام الحصص (1 إلى 8) داخل كل يوم
+      let headRow2 = `<tr>`;
+      days.forEach((day, dIdx) => {
+        periods.forEach((period, pIdx) => {
+          const isLastPeriodOfDay = pIdx === periods.length - 1;
+          headRow2 += `<th class="period-header ${isLastPeriodOfDay ? "day-end-border" : ""}">${pIdx + 1}</th>`;
+        });
+      });
+      headRow2 += `</tr>`;
+
+      thead.innerHTML = headRow1 + headRow2;
+
+      // 3. بناء صفوف الشعب الصفية أفقياً فوق بعض
+      let bodyHtml = "";
+      classes.forEach(cls => {
+        bodyHtml += `<tr data-class="${cls}">`;
+        bodyHtml += `<td class="class-cell">${cls}</td>`;
+
+        days.forEach((day, dIdx) => {
+          periods.forEach((period, pIdx) => {
+            const isLastPeriodOfDay = pIdx === periods.length - 1;
+            const cell = syncEngine.getEffectiveCell(day, cls, period);
+
+            const classesList = [`day-bg-${dIdx}`];
+            if (isLastPeriodOfDay) classesList.push("day-end-border");
+
+            if (!cell) {
+              classesList.push("is-empty");
+              bodyHtml += `<td class="${classesList.join(" ")}">—</td>`;
+            } else {
+              if (cell.isSubstitute) classesList.push("is-substitute");
+              if (cell.isActivity) classesList.push("is-activity");
+
+              const teacherAttr = (cell.teacher || "").replace(/"/g, "&quot;");
+              const titleText = cell.isSubstitute
+                ? `${cls} | ${day} - الحصة ${pIdx + 1}: ${cell.subject} (بديل: ${cell.teacher} بدلاً من ${cell.originalTeacher})`
+                : `${cls} | ${day} - الحصة ${pIdx + 1}: ${cell.subject}${cell.teacher ? " - " + cell.teacher : ""}`;
+
+              bodyHtml += `<td class="${classesList.join(" ")}" data-teacher="${teacherAttr}" title="${titleText}">`;
+              bodyHtml += `<span class="cell-subj">${cell.subject || ""}</span>`;
+              if (showTeacher && cell.teacher) {
+                bodyHtml += `<span class="cell-teach">${cell.isSubstitute ? "بديل: " + cell.teacher : cell.teacher}</span>`;
+              }
+              bodyHtml += `</td>`;
+            }
+          });
+        });
+
+        bodyHtml += `</tr>`;
+      });
+
+      tbody.innerHTML = bodyHtml;
+
+      // تحديث الإحصائيات
+      const stats = syncEngine.getStats();
+      document.getElementById("stats-summary").textContent =
+        `الشعب: ${stats.classesCount} | المعلمون: ${stats.teachersCount} | إجمالي الحصص: ${stats.totalLessons} | حصص الأشغال: ${stats.totalSubstitutes}`;
+
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const gradeVal = document.getElementById("grade-filter").value;
+      const teacherVal = document.getElementById("teacher-highlight").value;
+
+      document.querySelectorAll("#master-tbody tr").forEach(tr => {
+        const clsName = tr.dataset.class || "";
+        const matchGrade = gradeVal === "ALL" || clsName.startsWith(gradeVal);
+        tr.classList.toggle("dimmed-row", !matchGrade);
+      });
+
+      document.querySelectorAll("#master-tbody td[data-teacher]").forEach(td => {
+        const tName = td.dataset.teacher || "";
+        td.classList.toggle("highlight-teacher", Boolean(teacherVal && tName === teacherVal));
+      });
+    }
+
+    function toggleCustomDimensions() {
+      const preset = document.getElementById("custom-size-select").value;
+      const mmBox = document.getElementById("custom-mm-inputs");
+      mmBox.style.display = preset === "CUSTOM" ? "inline-flex" : "none";
+    }
+
+    function printPreset(preset, orientation, w, h, scale) {
+      document.getElementById("custom-size-select").value = preset;
+      document.getElementById("custom-orient").value = orientation;
+      document.getElementById("custom-scale").value = scale;
+      toggleCustomDimensions();
+      SchoolPrintManager.printWithPreset(preset, orientation, w, h, scale);
+    }
+
+    function printFromCustomControls() {
+      const preset = document.getElementById("custom-size-select").value;
+      const orientation = document.getElementById("custom-orient").value;
+      const w = document.getElementById("custom-w").value;
+      const h = document.getElementById("custom-h").value;
+      const scale = document.getElementById("custom-scale").value;
+      SchoolPrintManager.printWithPreset(preset, orientation, w, h, scale);
+    }
+
+    function manualSync() {
+      if (syncEngine) syncEngine.syncNow(true);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      syncEngine = new SchoolMasterSync({
+        pollIntervalMs: 12000, // فحص تلقائي للتحديثات من MongoDB كل 12 ثانية
+        onStatusChange: updateStatusUI,
+        onUpdate: ({ data }) => {
+          populateTeacherFilter(data.teachers);
+          renderMasterTable();
+        }
+      });
+
+      populateTeacherFilter(syncEngine.data.teachers);
+      renderMasterTable();
+      syncEngine.startAutoSync();
+    });
+  </script>
+</body>
+</html>
