@@ -21,9 +21,7 @@
       --border: #cbd5e1;
       --radius: 12px;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
       font-family: "Noto Sans Arabic", "Tahoma", "Segoe UI", Arial, sans-serif;
       background: var(--bg);
@@ -33,15 +31,7 @@
       direction: rtl;
       text-align: right;
     }
-
-    .app {
-      max-width: 1240px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
+    .app { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
     .top-bar {
       background: var(--primary);
       color: #fff;
@@ -53,9 +43,7 @@
       flex-wrap: wrap;
       gap: 10px;
     }
-
     .top-bar h1 { font-size: 1.15rem; font-weight: 800; }
-
     .live-pill {
       display: inline-flex;
       align-items: center;
@@ -66,42 +54,12 @@
       font-weight: 700;
       background: rgba(255, 255, 255, 0.16);
     }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #4ade80;
-    }
-
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; }
     .dot.offline { background: #f87171; }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-    }
-
-    .controls-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 10px;
-      align-items: end;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .field label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--muted);
-    }
-
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+    .controls-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; align-items: end; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
     input, select, textarea {
       font-family: inherit;
       font-size: 0.86rem;
@@ -111,13 +69,7 @@
       background: #fff;
       color: var(--text);
     }
-
-    textarea {
-      width: 100%;
-      min-height: 95px;
-      resize: vertical;
-    }
-
+    textarea { width: 100%; min-height: 95px; resize: vertical; }
     .btn-primary {
       font-family: inherit;
       font-size: 0.85rem;
@@ -129,61 +81,25 @@
       color: #fff;
       cursor: pointer;
     }
-
-    .btn-primary:hover { opacity: 0.92; }
-
     .upload-box {
       position: relative;
       border: 2px dashed #94a3b8;
       background: var(--surface-alt);
       border-radius: 10px;
-      padding: 16px;
+      padding: 18px;
       text-align: center;
       cursor: pointer;
       transition: 0.15s ease;
     }
-
-    .upload-box:hover, .upload-box.drag-over {
-      border-color: var(--primary);
-      background: #eff6ff;
-    }
-
-    .upload-box strong { color: var(--primary); font-size: 0.96rem; display: block; }
+    .upload-box:hover, .upload-box.drag-over { border-color: var(--primary); background: #eff6ff; }
+    .upload-box strong { color: var(--primary); font-size: 0.98rem; display: block; }
     .upload-box span { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
-
-    /* حقل الملف غير مخفي بـ display:none لتفادي حظر النقر في بعض المتصفحات */
-    .file-input-overlay {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-      cursor: pointer;
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 10px;
-    }
-
-    .stat {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      text-align: center;
-    }
-
+    .file-input-overlay { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; text-align: center; }
     .stat .num { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
     .stat .lbl { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
-
-    .lists-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 12px;
-    }
-
+    .lists-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
     .section-title {
       font-size: 0.96rem;
       font-weight: 800;
@@ -195,95 +111,17 @@
       flex-wrap: wrap;
       gap: 8px;
     }
-
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.84rem;
-      background: #fff;
-    }
-
-    th, td {
-      padding: 8px 10px;
-      border-bottom: 1px solid #e2e8f0;
-      text-align: right;
-    }
-
-    th {
-      background: #f1f5f9;
-      color: var(--primary);
-      font-weight: 800;
-    }
-
-    .badge-abs {
-      background: var(--danger-bg);
-      color: var(--danger);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      display: inline-block;
-    }
-
-    .badge-late {
-      background: var(--warn-bg);
-      color: var(--warn);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      display: inline-block;
-    }
-
-    .badge-ok {
-      background: var(--ok-bg);
-      color: var(--ok);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      display: inline-block;
-    }
-
-    .mini-btn {
-      font-family: inherit;
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 6px;
-      border: 1px solid #fecaca;
-      background: var(--danger-bg);
-      color: var(--danger);
-      cursor: pointer;
-    }
-
-    .status-note {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 6px;
-      word-break: break-word;
-    }
-
-    details.paste-box {
-      margin-top: 10px;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 10px 12px;
-      background: var(--surface-alt);
-    }
-
-    details.paste-box summary {
-      cursor: pointer;
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: var(--primary);
-    }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; background: #fff; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: right; }
+    th { background: #f1f5f9; color: var(--primary); font-weight: 800; }
+    .badge-abs { background: var(--danger-bg); color: var(--danger); padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+    .badge-late { background: var(--warn-bg); color: var(--warn); padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+    .mini-btn { font-family: inherit; font-size: 0.74rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; border: 1px solid #fecaca; background: var(--danger-bg); color: var(--danger); cursor: pointer; }
+    .status-note { font-size: 0.82rem; color: var(--muted); margin-top: 6px; word-break: break-word; font-weight: 600; }
+    details.paste-box { margin-top: 10px; border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; background: var(--surface-alt); }
+    details.paste-box summary { cursor: pointer; font-size: 0.84rem; font-weight: 700; color: var(--primary); }
   </style>
 </head>
 <body>
@@ -325,16 +163,16 @@
           title="اختر ملف كشف البصمة"
         />
         <strong>اضغط هنا أو اسحب ملف كشف البصمة (PDF / TXT / CSV / HTML)</strong>
-        <span>يُقرأ الملف تلقائياً لعرض الحضور والغياب بشكل منفصل وحساب التأخيرات وحفظها على MongoDB فوراً</span>
+        <span>يقرأ الملف فور رفعه ويضبط التاريخ تلقائياً ويعرض الحضور والغياب والتأخيرات ويحفظها على MongoDB</span>
       </div>
       <div id="pdf-status" class="status-note"></div>
 
       <details class="paste-box">
-        <summary>لصق نص الكشف مباشرة (في حال كان PDF صورة أو رموزاً متفرقة)</summary>
+        <summary>لصق نص يدوي أو مراجعة النص المستخرج عند الحاجة</summary>
         <div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
-          <textarea id="raw-text-input" placeholder="الصق أسطر الأسماء والأوقات هنا، مثال:&#10;أحمد محمود علي 07:40&#10;محمد حسن سالم غائب"></textarea>
+          <textarea id="raw-text-input" placeholder="يُملأ تلقائياً بعد رفع الملف أو يمكنك لصق نص الكشف هنا..."></textarea>
           <div>
-            <button type="button" id="btn-parse-text" class="btn-primary">معالجة النص الملصوق تلقائياً</button>
+            <button type="button" id="btn-parse-text" class="btn-primary">معالجة النص</button>
           </div>
         </div>
       </details>
@@ -427,16 +265,10 @@
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v4";
+      const LOCAL_KEY = "abs_late_247_clean_v6";
       const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
-      let db = {
-        people: [],
-        punches: [],
-        absences: {},
-        lates: {}
-      };
-
+      let db = { people: [], punches: [], absences: {}, lates: {} };
       let autoSaveTimer = null;
       let isSyncing = false;
 
@@ -454,7 +286,7 @@
         const el = document.getElementById("pdf-status");
         if (!el) return;
         el.textContent = msg;
-        el.style.color = isError ? "#b91c1c" : "#475569";
+        el.style.color = isError ? "#b91c1c" : "#15803d";
       }
 
       function setConnectionBadge(connected, label) {
@@ -488,6 +320,23 @@
         return fallback;
       }
 
+      function detectReportDate(lines, fallback) {
+        for (const line of lines) {
+          const txt = String(line || "");
+          // استبعاد أسطر "وقت الاعداد" واختيار تاريخ الكشف الفعلي
+          if (/وقت الاعداد|وقت الإعداد/i.test(txt)) continue;
+          const m = txt.match(/(?:التاريخ|من)\s*[:：]?\s*(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})/i);
+          if (m) return parseDate(m[1], fallback);
+        }
+        for (const line of lines) {
+          const txt = String(line || "");
+          if (/وقت الاعداد|وقت الإعداد/i.test(txt)) continue;
+          const anyDate = parseDate(txt, "");
+          if (anyDate) return anyDate;
+        }
+        return fallback;
+      }
+
       function cleanCandidateName(text) {
         const cleaned = String(text || "")
           .replace(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/g, " ")
@@ -500,15 +349,16 @@
 
         const stopWords = new Set([
           "حضور", "انصراف", "غياب", "غائب", "تأخير", "متأخر", "كشف", "البصمة",
-          "الاسم", "التاريخ", "الوقت", "الساعة", "دقيقة", "رقم", "الوظيفي", "الوطني",
-          "صفحة", "من", "الى", "إلى", "يوم", "الاحد", "الأحد", "الاثنين", "الإثنين",
-          "الثلاثاء", "الاربعاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "صباحا", "مساء"
+          "الاسم", "الإسم", "التاريخ", "الوقت", "الساعة", "دقيقة", "رقم", "الوظيفي", "الوطني",
+          "الوزاري", "صفحة", "من", "الى", "إلى", "يوم", "الاحد", "الأحد", "الاثنين", "الإثنين",
+          "الثلاثاء", "الاربعاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "صباحا", "مساء",
+          "اول", "اخر", "تسجيل", "دخول", "خروج", "الاجمالي", "الإجمالي", "الاعداد", "الإعداد"
         ]);
 
         const words = cleaned.split(/\s+/).filter((w) => w.length >= 2 && !stopWords.has(norm(w)));
-        if (words.length < 2 || words.length > 6) return "";
+        if (words.length < 2 || words.length > 7) return "";
         const candidate = words.join(" ");
-        if (candidate.length < 5 || candidate.length > 60) return "";
+        if (candidate.length < 5 || candidate.length > 70) return "";
         return candidate;
       }
 
@@ -531,24 +381,15 @@
           script.onerror = () => reject(new Error("تعذر تحميل مكتبة قراءة PDF من الشبكة"));
           document.head.appendChild(script);
         });
-
-        if (!window.pdfjsLib || typeof window.pdfjsLib.getDocument !== "function") {
-          throw new Error("مكتبة PDF.js غير متاحة في المتصفح");
-        }
         return window.pdfjsLib;
       }
 
       async function extractPdfLines(file) {
         const pdfjsLib = await ensurePdfLibLoaded();
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = "";
-        }
+        if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = "";
 
         const buf = await file.arrayBuffer();
-        const loadingTask = pdfjsLib.getDocument({
-          data: new Uint8Array(buf),
-          disableWorker: true
-        });
+        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableWorker: true });
         const pdf = await loadingTask.promise;
         const allLines = [];
 
@@ -556,16 +397,14 @@
           const page = await pdf.getPage(p);
           const content = await page.getTextContent();
           const rowsMap = new Map();
-          const pageChunks = [];
 
           for (const item of content.items) {
             if (!item || typeof item.str !== "string") continue;
             const text = item.str.trim();
             if (!text) continue;
-            pageChunks.push(text);
             const yVal = item.transform && typeof item.transform[5] === "number" ? item.transform[5] : 0;
             const xVal = item.transform && typeof item.transform[4] === "number" ? item.transform[4] : 0;
-            const yBucket = Math.round(yVal / 5) * 5;
+            const yBucket = Math.round(yVal / 4) * 4;
             if (!rowsMap.has(yBucket)) rowsMap.set(yBucket, []);
             rowsMap.get(yBucket).push({ x: xVal, str: text });
           }
@@ -581,10 +420,6 @@
               .trim();
             if (line) allLines.push(line);
           }
-
-          if (pageChunks.length) {
-            allLines.push(pageChunks.join(" "));
-          }
         }
 
         return allLines;
@@ -596,37 +431,30 @@
 
         for (const line of lines) {
           const cleanLine = String(line || "").replace(/\s+/g, " ").trim();
-          if (!cleanLine) continue;
+          if (!cleanLine || /وقت الاعداد|وقت الإعداد|اعداد\d+|إعداد\d+/i.test(cleanLine)) continue;
 
           const date = parseDate(cleanLine, fallbackDate);
           const timeMatches = Array.from(cleanLine.matchAll(/\b(\d{1,2}:\d{2})\b/g)).map((m) => m[1]);
           const time = timeMatches.length ? timeMatches[0] : "";
           const isAbsentLine = /غائب|غياب/i.test(cleanLine) && !time;
 
-          let personName = "";
-          const segments = cleanLine.split(/\s{2,}|[,;|/]+/);
-          for (const seg of segments) {
-            const cand = cleanCandidateName(seg);
-            if (cand) {
-              personName = cand;
-              break;
-            }
-          }
-
+          let personName = cleanCandidateName(cleanLine);
           if (!personName) {
-            personName = cleanCandidateName(cleanLine);
+            const segments = cleanLine.split(/\s{2,}|[,;|/]+/);
+            for (const seg of segments) {
+              const cand = cleanCandidateName(seg);
+              if (cand) {
+                personName = cand;
+                break;
+              }
+            }
           }
 
           if (personName) {
             const key = `${norm(personName)}||${date}||${time}||${isAbsentLine ? "abs" : "pres"}`;
             if (!seen.has(key)) {
               seen.add(key);
-              records.push({
-                name: personName,
-                date,
-                time,
-                explicitAbsent: isAbsentLine
-              });
+              records.push({ name: personName, date, time, explicitAbsent: isAbsentLine });
             }
           }
         }
@@ -699,14 +527,8 @@
         const wEndDate = wStartDate ? new Date(wStartDate.getTime() + 6 * 86400000) : null;
 
         const latesObj = {};
-        db.people.forEach((p) => {
-          latesObj[p.name] = [];
-        });
-
-        if (startMin === null) {
-          db.lates = latesObj;
-          return;
-        }
+        db.people.forEach((p) => { latesObj[p.name] = []; });
+        if (startMin === null) { db.lates = latesObj; return; }
 
         const firstPerDay = new Map();
         for (const p of db.punches) {
@@ -718,30 +540,21 @@
           if (m === null) continue;
           const key = `${p.person}||${p.date}`;
           const prev = firstPerDay.get(key);
-          if (!prev || m < prev.mins) {
-            firstPerDay.set(key, { person: p.person, date: p.date, time: p.time, mins: m });
-          }
+          if (!prev || m < prev.mins) firstPerDay.set(key, { person: p.person, date: p.date, time: p.time, mins: m });
         }
 
         for (const item of firstPerDay.values()) {
           const diff = item.mins - (startMin + grace);
           if (diff > 0) {
             if (!Array.isArray(latesObj[item.person])) latesObj[item.person] = [];
-            latesObj[item.person].push({
-              date: item.date,
-              time: item.time,
-              mins: diff
-            });
+            latesObj[item.person].push({ date: item.date, time: item.time, mins: diff });
           }
         }
-
         db.lates = latesObj;
       }
 
       function saveCache() {
-        try {
-          localStorage.setItem(LOCAL_KEY, JSON.stringify(db));
-        } catch (e) {}
+        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(db)); } catch (e) {}
       }
 
       function loadCache() {
@@ -799,12 +612,8 @@
           if (res.ok && rec) {
             if (Array.isArray(rec.people)) db.people = rec.people;
             if (Array.isArray(rec.punches)) db.punches = rec.punches;
-            if (rec.absenceDaysByTeacher && typeof rec.absenceDaysByTeacher === "object") {
-              db.absences = rec.absenceDaysByTeacher;
-            }
-            if (rec.latesByTeacher && typeof rec.latesByTeacher === "object") {
-              db.lates = rec.latesByTeacher;
-            }
+            if (rec.absenceDaysByTeacher && typeof rec.absenceDaysByTeacher === "object") db.absences = rec.absenceDaysByTeacher;
+            if (rec.latesByTeacher && typeof rec.latesByTeacher === "object") db.lates = rec.latesByTeacher;
             saveCache();
             render();
           }
@@ -818,9 +627,7 @@
 
       function scheduleAutoSave() {
         clearTimeout(autoSaveTimer);
-        autoSaveTimer = setTimeout(() => {
-          pushToMongo();
-        }, 150);
+        autoSaveTimer = setTimeout(() => { pushToMongo(); }, 150);
       }
 
       function render() {
@@ -843,41 +650,27 @@
 
         const presentBody = document.getElementById("present-body");
         if (presentBody) {
-          if (!presentList.length) {
-            presentBody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا توجد بيانات حضور في هذا التاريخ</td></tr>`;
-          } else {
-            presentBody.innerHTML = presentList
-              .map(
-                (p, i) => `
-              <tr>
-                <td>${i + 1}</td>
-                <td><strong>${p.name}</strong></td>
-                <td>${p.time}</td>
-                <td><span class="badge-ok">حاضر</span></td>
-              </tr>
-            `
-              )
-              .join("");
-          }
+          presentBody.innerHTML = presentList.length
+            ? presentList.map((p, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td><strong>${p.name}</strong></td>
+                  <td>${p.time}</td>
+                  <td><span class="badge-ok">حاضر</span></td>
+                </tr>`).join("")
+            : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا توجد بيانات حضور في هذا التاريخ</td></tr>`;
         }
 
         const absentBody = document.getElementById("absent-body");
         if (absentBody) {
-          if (!absentList.length) {
-            absentBody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:var(--muted);">لا توجد بيانات غياب في هذا التاريخ</td></tr>`;
-          } else {
-            absentBody.innerHTML = absentList
-              .map(
-                (name, i) => `
-              <tr>
-                <td>${i + 1}</td>
-                <td><strong>${name}</strong></td>
-                <td><span class="badge-abs">غائب</span></td>
-              </tr>
-            `
-              )
-              .join("");
-          }
+          absentBody.innerHTML = absentList.length
+            ? absentList.map((name, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td><strong>${name}</strong></td>
+                  <td><span class="badge-abs">غائب</span></td>
+                </tr>`).join("")
+            : `<tr><td colspan="3" style="text-align:center;color:var(--muted);">لا توجد بيانات غياب في هذا التاريخ</td></tr>`;
         }
 
         let totalAbsDays = 0;
@@ -898,50 +691,45 @@
 
         const summaryBody = document.getElementById("summary-body");
         if (summaryBody) {
-          if (!visible.length) {
-            summaryBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">ارفع ملف كشف البصمة لعرض السجل تلقائياً</td></tr>`;
-          } else {
-            summaryBody.innerHTML = visible
-              .map((p, i) => {
+          summaryBody.innerHTML = visible.length
+            ? visible.map((p, i) => {
                 const abs = db.absences[p.name] || [];
                 const lates = db.lates[p.name] || [];
                 const safeName = p.name.replace(/'/g, "\\'");
-
                 const absChips = abs.length
-                  ? abs
-                      .map(
-                        (d) =>
-                          `<span class="badge-abs" style="margin:1px;">${d} <button type="button" class="mini-btn" onclick="removeAbsence('${safeName}','${d}')">×</button></span>`
-                      )
-                      .join(" ")
+                  ? abs.map((d) => `<span class="badge-abs" style="margin:1px;">${d} <button type="button" class="mini-btn" onclick="removeAbsence('${safeName}','${d}')">×</button></span>`).join(" ")
                   : `<span style="color:var(--muted)">—</span>`;
-
                 const lateText = lates.length
                   ? lates.map((l) => `${l.date} (${l.time} / +${l.mins}د)`).join("، ")
                   : "لا يوجد";
-
                 return `
-                <tr>
-                  <td>${i + 1}</td>
-                  <td><strong>${p.name}</strong></td>
-                  <td><strong>${abs.length}</strong></td>
-                  <td>${absChips}</td>
-                  <td>${lates.length ? `<span class="badge-late">${lates.length}</span>` : `<span class="badge-ok">0</span>`}</td>
-                  <td style="color:var(--muted);font-size:0.78rem;">${lateText}</td>
-                </tr>
-              `;
-              })
-              .join("");
-          }
+                  <tr>
+                    <td>${i + 1}</td>
+                    <td><strong>${p.name}</strong></td>
+                    <td><strong>${abs.length}</strong></td>
+                    <td>${absChips}</td>
+                    <td>${lates.length ? `<span class="badge-late">${lates.length}</span>` : `<span class="badge-ok">0</span>`}</td>
+                    <td style="color:var(--muted);font-size:0.78rem;">${lateText}</td>
+                  </tr>`;
+              }).join("")
+            : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">ارفع ملف كشف البصمة ليتم قراءته وعرضه تلقائياً</td></tr>`;
         }
       }
 
       async function ingestLines(lines, fallbackDate, sourceLabel) {
-        const records = parseRecordsFromLines(lines, fallbackDate);
+        const detectedDate = detectReportDate(lines, fallbackDate);
+        const targetDateEl = document.getElementById("target-date");
+        const weekStartEl = document.getElementById("week-start");
+        if (targetDateEl && detectedDate) {
+          targetDateEl.value = detectedDate;
+          if (weekStartEl) weekStartEl.value = getSunday(detectedDate);
+        }
+
+        const records = parseRecordsFromLines(lines, detectedDate);
         if (!records.length) {
           setStatus(
             sourceLabel === "pdf"
-              ? "تم فتح ملف PDF ولكن لم يُعثر على نص واضح فيه (إذا كان الملف صورة ممسوحة ضوئياً، يرجى تصديره كـ PDF نصي أو لصق النص من مربع اللصق أدناه)."
+              ? "تم فتح ملف PDF ولكن لم يُعثر على نص واضح فيه (إذا كان الملف صورة ممسوحة ضوئياً، يرجى تصديره كـ PDF نصي)."
               : "لم يتم العثور على أسماء واضحة في المحتوى المدخل.",
             true
           );
@@ -955,7 +743,6 @@
           const personName = ensurePerson(r.name);
           if (!personName) continue;
           datesInFile.add(r.date);
-
           if (r.explicitAbsent || !r.time) {
             addAbsence(personName, r.date);
           } else {
@@ -970,26 +757,22 @@
         for (const d of datesInFile) {
           const present = new Set(getPresentForDate(d).map((x) => x.name));
           db.people.forEach((p) => {
-            if (!present.has(p.name)) {
-              addAbsence(p.name, d);
-            }
+            if (!present.has(p.name)) addAbsence(p.name, d);
           });
         }
 
         render();
         await pushToMongo();
-        setStatus(`تمت معالجة البيانات تلقائياً (${records.length} سجل) وفصل الحضور والغياب وحفظها على MongoDB فوراً.`);
+        setStatus(`تمت قراءة الملف فوراً (${records.length} سجل بتاريخ ${detectedDate}) وتحديث الحضور والتأخيرات وحفظها على MongoDB.`);
       }
 
       async function processUploadedFile(file) {
         if (!file) return;
-        setStatus(`جارٍ قراءة ومعالجة الملف: ${file.name}...`);
-
+        setStatus(`جارٍ قراءة الملف مباشرة: ${file.name}...`);
         const fallbackDateEl = document.getElementById("target-date");
         const fallbackDate = (fallbackDateEl && fallbackDateEl.value) || new Date().toISOString().slice(0, 10);
-
-        let lines = [];
         const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+        let lines = [];
 
         if (isPdf) {
           lines = await extractPdfLines(file);
@@ -998,14 +781,16 @@
           if (/<\s*table|<html|<tr/i.test(text)) {
             const doc = new DOMParser().parseFromString(text, "text/html");
             lines = Array.from(doc.querySelectorAll("tr")).map((tr) =>
-              Array.from(tr.querySelectorAll("th,td"))
-                .map((td) => td.textContent.trim())
-                .filter(Boolean)
-                .join(" | ")
+              Array.from(tr.querySelectorAll("th,td")).map((td) => td.textContent.trim()).filter(Boolean).join(" | ")
             );
           } else {
             lines = text.split(/\r?\n/);
           }
+        }
+
+        const rawBox = document.getElementById("raw-text-input");
+        if (rawBox && lines.length) {
+          rawBox.value = lines.join("\n");
         }
 
         await ingestLines(lines, fallbackDate, isPdf ? "pdf" : "text");
@@ -1027,58 +812,31 @@
 
         if (btnParseText && rawTextInput) {
           btnParseText.addEventListener("click", async () => {
-            const raw = rawTextInput.value || "";
             const fallbackDate = (targetDateEl && targetDateEl.value) || today;
-            const lines = raw.split(/\r?\n/);
-            await ingestLines(lines, fallbackDate, "paste");
+            await ingestLines((rawTextInput.value || "").split(/\r?\n/), fallbackDate, "paste");
           });
         }
 
         if (uploadBox && pdfInput) {
-          // السماح بالنقر المباشر على حقل الإدخال الشفاف المغطي للمنطقة بالكامل دون استدعاء click() مرتين
-          pdfInput.addEventListener("click", () => {
-            setStatus("بانتظار اختيار الملف...");
-          });
-
-          uploadBox.addEventListener("dragenter", (ev) => {
-            ev.preventDefault();
-            uploadBox.classList.add("drag-over");
-          });
-
-          uploadBox.addEventListener("dragover", (ev) => {
-            ev.preventDefault();
-            uploadBox.classList.add("drag-over");
-          });
-
-          uploadBox.addEventListener("dragleave", (ev) => {
-            if (!uploadBox.contains(ev.relatedTarget)) {
-              uploadBox.classList.remove("drag-over");
-            }
-          });
-
+          pdfInput.addEventListener("click", () => setStatus("بانتظار اختيار الملف..."));
+          uploadBox.addEventListener("dragenter", (ev) => { ev.preventDefault(); uploadBox.classList.add("drag-over"); });
+          uploadBox.addEventListener("dragover", (ev) => { ev.preventDefault(); uploadBox.classList.add("drag-over"); });
+          uploadBox.addEventListener("dragleave", (ev) => { if (!uploadBox.contains(ev.relatedTarget)) uploadBox.classList.remove("drag-over"); });
           uploadBox.addEventListener("drop", async (ev) => {
             ev.preventDefault();
             uploadBox.classList.remove("drag-over");
             const droppedFile = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
             if (droppedFile) {
-              try {
-                await processUploadedFile(droppedFile);
-              } catch (err) {
-                setStatus("حدث خطأ أثناء معالجة الملف: " + (err && err.message ? err.message : err), true);
-              }
+              try { await processUploadedFile(droppedFile); }
+              catch (err) { setStatus("حدث خطأ أثناء معالجة الملف: " + (err && err.message ? err.message : err), true); }
             }
           });
-
           pdfInput.addEventListener("change", async (ev) => {
             const file = ev.target && ev.target.files && ev.target.files[0];
             if (!file) return;
-            try {
-              await processUploadedFile(file);
-            } catch (err) {
-              setStatus("حدث خطأ أثناء قراءة الملف: " + (err && err.message ? err.message : err), true);
-            } finally {
-              ev.target.value = "";
-            }
+            try { await processUploadedFile(file); }
+            catch (err) { setStatus("حدث خطأ أثناء قراءة الملف: " + (err && err.message ? err.message : err), true); }
+            finally { ev.target.value = ""; }
           });
         }
 
@@ -1102,19 +860,8 @@
         pullFromMongo();
 
         setInterval(() => {
-          if (document.visibilityState === "visible") {
-            pullFromMongo();
-          }
+          if (document.visibilityState === "visible") pullFromMongo();
         }, 15000);
-
-        window.addEventListener("online", () => {
-          setConnectionBadge(true, "عاد الاتصال — مزامنة MongoDB...");
-          pushToMongo();
-        });
-
-        window.addEventListener("offline", () => {
-          setConnectionBadge(false, "انقطع الإنترنت — حفظ محلي مؤقت");
-        });
       }
 
       if (document.readyState === "loading") {
