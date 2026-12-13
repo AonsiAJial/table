@@ -133,18 +133,33 @@
     .btn-primary:hover { opacity: 0.92; }
 
     .upload-box {
+      position: relative;
       border: 2px dashed #94a3b8;
       background: var(--surface-alt);
       border-radius: 10px;
-      padding: 14px;
+      padding: 16px;
       text-align: center;
       cursor: pointer;
       transition: 0.15s ease;
     }
 
-    .upload-box:hover { border-color: var(--primary); background: #eff6ff; }
-    .upload-box strong { color: var(--primary); font-size: 0.94rem; }
-    .upload-box span { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .upload-box:hover, .upload-box.drag-over {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .upload-box strong { color: var(--primary); font-size: 0.96rem; display: block; }
+    .upload-box span { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+
+    /* حقل الملف غير مخفي بـ display:none لتفادي حظر النقر في بعض المتصفحات */
+    .file-input-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
 
     .stats {
       display: grid;
@@ -302,7 +317,13 @@
       </div>
 
       <div id="upload-box" class="upload-box" style="margin-top:12px;">
-        <input type="file" id="pdf-input" accept=".pdf,.csv,.tsv,.txt,.html,.htm,application/pdf" style="display:none" />
+        <input
+          type="file"
+          id="pdf-input"
+          class="file-input-overlay"
+          accept=".pdf,.csv,.tsv,.txt,.html,.htm,application/pdf,text/plain,text/csv"
+          title="اختر ملف كشف البصمة"
+        />
         <strong>اضغط هنا أو اسحب ملف كشف البصمة (PDF / TXT / CSV / HTML)</strong>
         <span>يُقرأ الملف تلقائياً لعرض الحضور والغياب بشكل منفصل وحساب التأخيرات وحفظها على MongoDB فوراً</span>
       </div>
@@ -406,7 +427,7 @@
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v3";
+      const LOCAL_KEY = "abs_late_247_clean_v4";
       const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
       let db = {
@@ -962,7 +983,7 @@
 
       async function processUploadedFile(file) {
         if (!file) return;
-        setStatus("جارٍ قراءة ومعالجة ملف كشف البصمة...");
+        setStatus(`جارٍ قراءة ومعالجة الملف: ${file.name}...`);
 
         const fallbackDateEl = document.getElementById("target-date");
         const fallbackDate = (fallbackDateEl && fallbackDateEl.value) || new Date().toISOString().slice(0, 10);
@@ -1014,27 +1035,30 @@
         }
 
         if (uploadBox && pdfInput) {
-          uploadBox.addEventListener("click", (ev) => {
-            if (ev.target !== pdfInput) {
-              pdfInput.click();
-            }
+          // السماح بالنقر المباشر على حقل الإدخال الشفاف المغطي للمنطقة بالكامل دون استدعاء click() مرتين
+          pdfInput.addEventListener("click", () => {
+            setStatus("بانتظار اختيار الملف...");
+          });
+
+          uploadBox.addEventListener("dragenter", (ev) => {
+            ev.preventDefault();
+            uploadBox.classList.add("drag-over");
           });
 
           uploadBox.addEventListener("dragover", (ev) => {
             ev.preventDefault();
-            uploadBox.style.borderColor = "#1e3a8a";
-            uploadBox.style.background = "#eff6ff";
+            uploadBox.classList.add("drag-over");
           });
 
-          uploadBox.addEventListener("dragleave", () => {
-            uploadBox.style.borderColor = "#94a3b8";
-            uploadBox.style.background = "#f8fafc";
+          uploadBox.addEventListener("dragleave", (ev) => {
+            if (!uploadBox.contains(ev.relatedTarget)) {
+              uploadBox.classList.remove("drag-over");
+            }
           });
 
           uploadBox.addEventListener("drop", async (ev) => {
             ev.preventDefault();
-            uploadBox.style.borderColor = "#94a3b8";
-            uploadBox.style.background = "#f8fafc";
+            uploadBox.classList.remove("drag-over");
             const droppedFile = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
             if (droppedFile) {
               try {
