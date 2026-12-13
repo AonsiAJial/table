@@ -94,7 +94,7 @@
     .upload-box:hover, .upload-box.drag-over { border-color: var(--primary); background: #eff6ff; }
     .upload-box strong { color: var(--primary); font-size: 0.98rem; display: block; }
     .upload-box span { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
-    .file-input-overlay { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .file-input-overlay { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 2; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
     .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; text-align: center; }
     .stat .num { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
@@ -206,7 +206,6 @@
       </div>
     </section>
 
-    <!-- 1. كشف الحضور مستقل + 2. كشف الغياب مستقل -->
     <section class="sheets-grid">
       <div class="card" id="present-sheet">
         <div class="section-title">
@@ -249,7 +248,6 @@
       </div>
     </section>
 
-    <!-- 3. كشف المتأخرين مستقل -->
     <section class="card" id="late-today-sheet">
       <div class="section-title">
         <span>كشف المتأخرين بتاريخ <span id="lbl-late-today-date">—</span></span>
@@ -271,7 +269,6 @@
       </div>
     </section>
 
-    <!-- 4. سجل المتأخرين أسبوعياً مستقل -->
     <section class="card" id="weekly-late-register">
       <div class="section-title">
         <span>سجل المتأخرين أسبوعياً (من <span id="lbl-week-start">—</span> إلى <span id="lbl-week-end">—</span>)</span>
@@ -304,11 +301,10 @@
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v14";
+      const LOCAL_KEY = "abs_late_247_clean_v15";
       const XLSX_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
       const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
-      // قائمة الأسماء الأساسية المستخرجة من الملفات مضافاً إليها الأسماء المطلوبة
       const CORE_ROSTER_NAMES = [
         "احمد محمد عبد الرحيم ابو عناب",
         "مؤمن محمد توفيق عبد ربه",
@@ -405,8 +401,7 @@
             dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
           }
         }
-        const dist = dp[m][n];
-        return 1 - dist / Math.max(m, n);
+        return 1 - dp[m][n] / Math.max(m, n);
       }
 
       function tokenOverlapScore(a, b) {
@@ -469,7 +464,6 @@
         };
 
         CORE_ROSTER_NAMES.forEach((c) => addCandidate(c));
-
         if (Array.isArray(db.people)) {
           db.people.forEach((p) => addCandidate(p && p.name ? p.name : ""));
         }
@@ -484,11 +478,8 @@
           const sched = docData.schedule || docData.timetable || docData.table;
           if (sched && typeof sched === "object") {
             for (const [k, v] of Object.entries(sched)) {
-              if (Array.isArray(v)) {
-                addCandidate(k);
-              } else if (v && typeof v === "object") {
-                addCandidate(v.teacher || v.name || k);
-              }
+              if (Array.isArray(v)) addCandidate(k);
+              else if (v && typeof v === "object") addCandidate(v.teacher || v.name || k);
             }
           }
         }
@@ -529,7 +520,7 @@
         return { canonical: cleaned, raw: cleaned, score: bestScore, matchedFromRoster: false };
       }
 
-      function setStatus(msg, isError = false) {
+      function setStatus(msg, isError) {
         const el = document.getElementById("pdf-status");
         if (!el) return;
         el.textContent = msg;
@@ -557,7 +548,7 @@
         return d.toISOString().slice(0, 10);
       }
 
-      function normalizeTime24(hh, mm, period = "") {
+      function normalizeTime24(hh, mm, period) {
         let h = parseInt(hh, 10);
         const m = parseInt(mm, 10);
         if (isNaN(h) || isNaN(m) || m < 0 || m > 59) return "";
@@ -623,7 +614,6 @@
 
       function extractEntryTime(line) {
         const s = normalizePresentationForms(line);
-
         const labeledEntry = s.match(/(?:دخول|حضور|بصمة\s*الدخول|وقت\s*الدخول|entry|in|check[\s_-]*in)\s*[:：|-]?\s*(\d{1,2}:\d{2}(?::\d{2})?)(?:\s*(am|pm|ص|م|صباحا|مساء))?/i);
         if (labeledEntry) {
           const formatted = normalizeTime24(labeledEntry[1].split(":")[0], labeledEntry[1].split(":")[1], labeledEntry[2] || "");
@@ -703,9 +693,7 @@
 
       async function extractExcelLines(file) {
         const ok = await tryLoadScript(() => Boolean(window.XLSX && window.XLSX.read), XLSX_CDN_URL, "data-xlsx-fallback");
-        if (!ok) {
-          throw new Error("تعذر تحميل مكتبة قراءة ملفات الإكسل (SheetJS).");
-        }
+        if (!ok) throw new Error("تعذر تحميل مكتبة قراءة ملفات الإكسل (SheetJS).");
         const buf = await file.arrayBuffer();
         const wb = window.XLSX.read(new Uint8Array(buf), { type: "array", cellDates: false });
         const lines = [];
@@ -721,13 +709,9 @@
               if (cell === null || cell === undefined || cell === "") continue;
               const tVal = formatExcelTimeValue(cell);
               const dVal = formatExcelDateValue(cell);
-              if (tVal && typeof cell === "number" && cell < 1) {
-                parts.push(tVal);
-              } else if (dVal && typeof cell === "number" && cell > 25000) {
-                parts.push(dVal);
-              } else {
-                parts.push(normalizePresentationForms(String(cell)).trim());
-              }
+              if (tVal && typeof cell === "number" && cell < 1) parts.push(tVal);
+              else if (dVal && typeof cell === "number" && cell > 25000) parts.push(dVal);
+              else parts.push(normalizePresentationForms(String(cell)).trim());
             }
             const line = parts.filter(Boolean).join(" | ").replace(/\s+/g, " ").trim();
             if (line) lines.push(line);
@@ -814,10 +798,7 @@
           }
         }
 
-        if (!allLines.length) {
-          allLines.push(...extractRawPdfStringsFallback(buf));
-        }
-
+        if (!allLines.length) allLines.push(...extractRawPdfStringsFallback(buf));
         return allLines;
       }
 
@@ -909,9 +890,7 @@
         const wStartDate = weekStart ? new Date(weekStart + "T00:00:00") : null;
         const wEndDate = wStartDate ? new Date(wStartDate.getTime() + 6 * 86400000) : null;
 
-        if (!db.dailyLates || typeof db.dailyLates !== "object") {
-          db.dailyLates = {};
-        }
+        if (!db.dailyLates || typeof db.dailyLates !== "object") db.dailyLates = {};
 
         const earliestCheckInByTeacherDay = new Map();
         for (const p of db.punches) {
@@ -932,9 +911,7 @@
 
         for (const entry of earliestCheckInByTeacherDay.values()) {
           const teacher = entry.teacherName;
-          if (!db.dailyLates[teacher] || typeof db.dailyLates[teacher] !== "object") {
-            db.dailyLates[teacher] = {};
-          }
+          if (!db.dailyLates[teacher] || typeof db.dailyLates[teacher] !== "object") db.dailyLates[teacher] = {};
           const diff = startMin !== null ? entry.mins - (startMin + grace) : 0;
           if (diff > 0) {
             db.dailyLates[teacher][entry.date] = {
@@ -961,11 +938,7 @@
               const d = new Date(dateStr + "T00:00:00");
               if (isNaN(d.getTime()) || d < wStartDate || d > wEndDate) continue;
             }
-            list.push({
-              date: dateStr,
-              time: rec.checkInTime,
-              mins: Number(rec.lateMinutes)
-            });
+            list.push({ date: dateStr, time: rec.checkInTime, mins: Number(rec.lateMinutes) });
           }
           list.sort((a, b) => a.date.localeCompare(b.date));
           weeklyLatesObj[teacherName] = list;
@@ -985,11 +958,7 @@
           const m = parseMinutes(tStr);
           const prevM = prev ? parseMinutes(prev.checkInTime) : null;
           if (!prev || (m !== null && (prevM === null || m < prevM))) {
-            map.set(key, {
-              name: p.person,
-              sourceName: p.sourceName || "",
-              checkInTime: tStr
-            });
+            map.set(key, { name: p.person, sourceName: p.sourceName || "", checkInTime: tStr });
           }
         }
         return Array.from(map.values());
@@ -1287,9 +1256,7 @@
         for (const r of records) {
           const { name: personName, resolved } = ensurePerson(r.name);
           if (!personName) continue;
-          if (resolved && resolved.matchedFromRoster && norm(resolved.raw) !== norm(personName)) {
-            fuzzyMatchedCount += 1;
-          }
+          if (resolved && resolved.matchedFromRoster && norm(resolved.raw) !== norm(personName)) fuzzyMatchedCount += 1;
           datesInFile.add(r.date);
           if (r.explicitAbsent || !r.checkInTime) {
             addAbsence(personName, r.date);
@@ -1353,10 +1320,8 @@
         }
 
         const rawBox = document.getElementById("raw-text-input");
-        if (rawBox && lines.length) {
-          rawBox.value = lines.join("
+        if (rawBox && lines.length) rawBox.value = lines.join("
 ");
-        }
 
         await ingestLines(lines, fallbackDate, isExcel ? "excel" : isPdf ? "pdf" : "text");
       }
@@ -1385,7 +1350,13 @@
         }
 
         if (uploadBox && pdfInput) {
-          pdfInput.addEventListener("click", () => setStatus("بانتظار اختيار الملف..."));
+          uploadBox.addEventListener("click", (ev) => {
+            if (ev.target !== pdfInput) pdfInput.click();
+          });
+          pdfInput.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            setStatus("بانتظار اختيار الملف...");
+          });
           uploadBox.addEventListener("dragenter", (ev) => { ev.preventDefault(); uploadBox.classList.add("drag-over"); });
           uploadBox.addEventListener("dragover", (ev) => { ev.preventDefault(); uploadBox.classList.add("drag-over"); });
           uploadBox.addEventListener("dragleave", (ev) => { if (!uploadBox.contains(ev.relatedTarget)) uploadBox.classList.remove("drag-over"); });
