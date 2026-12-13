@@ -102,7 +102,7 @@
       color: var(--muted);
     }
 
-    input, select {
+    input, select, textarea {
       font-family: inherit;
       font-size: 0.86rem;
       padding: 7px 10px;
@@ -111,6 +111,26 @@
       background: #fff;
       color: var(--text);
     }
+
+    textarea {
+      width: 100%;
+      min-height: 95px;
+      resize: vertical;
+    }
+
+    .btn-primary {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { opacity: 0.92; }
 
     .upload-box {
       border: 2px dashed #94a3b8;
@@ -234,6 +254,21 @@
       margin-top: 6px;
       word-break: break-word;
     }
+
+    details.paste-box {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+    }
+
+    details.paste-box summary {
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
   </style>
 </head>
 <body>
@@ -268,10 +303,20 @@
 
       <div id="upload-box" class="upload-box" style="margin-top:12px;">
         <input type="file" id="pdf-input" accept=".pdf,.csv,.tsv,.txt,.html,.htm,application/pdf" style="display:none" />
-        <strong>اضغط هنا أو اسحب ملف كشف البصمة (PDF)</strong>
+        <strong>اضغط هنا أو اسحب ملف كشف البصمة (PDF / TXT / CSV / HTML)</strong>
         <span>يُقرأ الملف تلقائياً لعرض الحضور والغياب بشكل منفصل وحساب التأخيرات وحفظها على MongoDB فوراً</span>
       </div>
       <div id="pdf-status" class="status-note"></div>
+
+      <details class="paste-box">
+        <summary>لصق نص الكشف مباشرة (في حال كان PDF صورة أو رموزاً متفرقة)</summary>
+        <div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
+          <textarea id="raw-text-input" placeholder="الصق أسطر الأسماء والأوقات هنا، مثال:&#10;أحمد محمود علي 07:40&#10;محمد حسن سالم غائب"></textarea>
+          <div>
+            <button type="button" id="btn-parse-text" class="btn-primary">معالجة النص الملصوق تلقائياً</button>
+          </div>
+        </div>
+      </details>
     </section>
 
     <section class="stats">
@@ -355,14 +400,13 @@
     </section>
   </div>
 
-  <!-- تحميل مكتبة PDF.js مباشرة بدون الاعتماد على dynamic import أو worker خارجي قد يحظره المتصفح -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     (function () {
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v2";
+      const LOCAL_KEY = "abs_late_247_clean_v3";
       const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
       let db = {
@@ -871,39 +915,13 @@
         }
       }
 
-      async function processUploadedFile(file) {
-        if (!file) return;
-        setStatus("جارٍ قراءة ومعالجة ملف كشف البصمة...");
-
-        const fallbackDateEl = document.getElementById("target-date");
-        const fallbackDate = (fallbackDateEl && fallbackDateEl.value) || new Date().toISOString().slice(0, 10);
-
-        let lines = [];
-        const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-
-        if (isPdf) {
-          lines = await extractPdfLines(file);
-        } else {
-          const text = await file.text();
-          if (/<\s*table|<html|<tr/i.test(text)) {
-            const doc = new DOMParser().parseFromString(text, "text/html");
-            lines = Array.from(doc.querySelectorAll("tr")).map((tr) =>
-              Array.from(tr.querySelectorAll("th,td"))
-                .map((td) => td.textContent.trim())
-                .filter(Boolean)
-                .join(" | ")
-            );
-          } else {
-            lines = text.split(/\r?\n/);
-          }
-        }
-
+      async function ingestLines(lines, fallbackDate, sourceLabel) {
         const records = parseRecordsFromLines(lines, fallbackDate);
         if (!records.length) {
           setStatus(
-            isPdf
-              ? "تم فتح ملف PDF ولكن لم يُعثر على نص واضح فيه (إذا كان الملف صورة ممسوحة ضوئياً، يرجى تصديره كـ PDF نصي أو رفعه كملف نصي/جدول)."
-              : "لم يتم العثور على أسماء واضحة في الملف.",
+            sourceLabel === "pdf"
+              ? "تم فتح ملف PDF ولكن لم يُعثر على نص واضح فيه (إذا كان الملف صورة ممسوحة ضوئياً، يرجى تصديره كـ PDF نصي أو لصق النص من مربع اللصق أدناه)."
+              : "لم يتم العثور على أسماء واضحة في المحتوى المدخل.",
             true
           );
           return;
@@ -939,7 +957,37 @@
 
         render();
         await pushToMongo();
-        setStatus(`تمت معالجة الملف تلقائياً (${records.length} سجل) وفصل الحضور والغياب وحفظها على MongoDB فوراً.`);
+        setStatus(`تمت معالجة البيانات تلقائياً (${records.length} سجل) وفصل الحضور والغياب وحفظها على MongoDB فوراً.`);
+      }
+
+      async function processUploadedFile(file) {
+        if (!file) return;
+        setStatus("جارٍ قراءة ومعالجة ملف كشف البصمة...");
+
+        const fallbackDateEl = document.getElementById("target-date");
+        const fallbackDate = (fallbackDateEl && fallbackDateEl.value) || new Date().toISOString().slice(0, 10);
+
+        let lines = [];
+        const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+
+        if (isPdf) {
+          lines = await extractPdfLines(file);
+        } else {
+          const text = await file.text();
+          if (/<\s*table|<html|<tr/i.test(text)) {
+            const doc = new DOMParser().parseFromString(text, "text/html");
+            lines = Array.from(doc.querySelectorAll("tr")).map((tr) =>
+              Array.from(tr.querySelectorAll("th,td"))
+                .map((td) => td.textContent.trim())
+                .filter(Boolean)
+                .join(" | ")
+            );
+          } else {
+            lines = text.split(/\r?\n/);
+          }
+        }
+
+        await ingestLines(lines, fallbackDate, isPdf ? "pdf" : "text");
       }
 
       function init() {
@@ -948,10 +996,21 @@
         const weekStartEl = document.getElementById("week-start");
         const uploadBox = document.getElementById("upload-box");
         const pdfInput = document.getElementById("pdf-input");
+        const btnParseText = document.getElementById("btn-parse-text");
+        const rawTextInput = document.getElementById("raw-text-input");
 
         if (targetDateEl && !targetDateEl.value) targetDateEl.value = today;
         if (weekStartEl && !weekStartEl.value) {
           weekStartEl.value = getSunday((targetDateEl && targetDateEl.value) || today);
+        }
+
+        if (btnParseText && rawTextInput) {
+          btnParseText.addEventListener("click", async () => {
+            const raw = rawTextInput.value || "";
+            const fallbackDate = (targetDateEl && targetDateEl.value) || today;
+            const lines = raw.split(/\r?\n/);
+            await ingestLines(lines, fallbackDate, "paste");
+          });
         }
 
         if (uploadBox && pdfInput) {
