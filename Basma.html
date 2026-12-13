@@ -118,6 +118,7 @@
     .badge-abs { background: var(--danger-bg); color: var(--danger); padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
     .badge-late { background: var(--warn-bg); color: var(--warn); padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
     .badge-ok { background: var(--ok-bg); color: var(--ok); padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+    .match-tag { font-size: 0.72rem; color: var(--muted); display: block; margin-top: 2px; }
     .mini-btn { font-family: inherit; font-size: 0.74rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; border: 1px solid #fecaca; background: var(--danger-bg); color: var(--danger); cursor: pointer; }
     .status-note { font-size: 0.82rem; color: var(--muted); margin-top: 6px; word-break: break-word; font-weight: 600; }
     details.paste-box { margin-top: 10px; border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; background: var(--surface-alt); }
@@ -163,7 +164,7 @@
           title="اختر ملف كشف البصمة"
         />
         <strong>اضغط هنا أو اسحب ملف كشف البصمة (PDF / TXT / CSV / HTML)</strong>
-        <span>يقرأ الملف فور رفعه ويضبط التاريخ تلقائياً ويعرض الحضور والغياب والتأخيرات ويحفظها على MongoDB</span>
+        <span>يقرأ الملف فور رفعه ويطابق الأسماء مع كشف الموقع ويحدث الحضور والغياب والتأخيرات تلقائياً</span>
       </div>
       <div id="pdf-status" class="status-note"></div>
 
@@ -265,39 +266,167 @@
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v8";
+      const LOCAL_KEY = "abs_late_247_clean_v9";
       const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
       let db = { people: [], punches: [], absences: {}, lates: {} };
+      let rosterNames = [];
+      let matchedAliases = {};
       let autoSaveTimer = null;
       let isSyncing = false;
 
       function normalizePresentationForms(str) {
         let out = String(str || "");
-        try {
-          out = out.normalize("NFKC");
-        } catch (e) {}
+        try { out = out.normalize("NFKC"); } catch (e) {}
         return out;
       }
 
       function reverseArabicRuns(line) {
         const s = normalizePresentationForms(line);
-        // عكس مقاطع الأحرف العربية المتصلة عندما يخزنها PDF بترتيب بصري معكوس
         return s.replace(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+/g, (run) => {
-          const chars = Array.from(run);
-          return chars.reverse().join("");
+          return Array.from(run).reverse().join("");
         });
       }
 
-      const norm = (s) =>
-        normalizePresentationForms(s)
+      function norm(s) {
+        return normalizePresentationForms(s)
           .replace(/[\u064B-\u065F\u0670]/g, "")
+          .replace(/عبد\s+/g, "عبد")
           .replace(/\s+/g, " ")
           .replace(/[أإآ]/g, "ا")
           .replace(/ى/g, "ي")
           .replace(/ة$/g, "ه")
           .trim()
           .toLowerCase();
+      }
+
+      function levenshteinRatio(a, b) {
+        const s1 = norm(a);
+        const s2 = norm(b);
+        if (!s1 || !s2) return 0;
+        if (s1 === s2) return 1;
+        const m = s1.length;
+        const n = s2.length;
+        const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+        for (let i = 0; i <= m; i++) dp[i][0] = i;
+        for (let j = 0; j <= n; j++) dp[0][j] = j;
+        for (let i = 1; i <= m; i++) {
+          for (let j = 1; j <= n; j++) {
+            const cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
+            dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+          }
+        }
+        const dist = dp[m][n];
+        return 1 - dist / Math.max(m, n);
+      }
+
+      function tokenOverlapScore(a, b) {
+        const t1 = norm(a).split(/\s+/).filter(Boolean);
+        const t2 = norm(b).split(/\s+/).filter(Boolean);
+        if (!t1.length || !t2.length) return 0;
+        let matched = 0;
+        const used2 = new Set();
+        for (const w1 of t1) {
+          let bestToken = 0;
+          let bestIdx = -1;
+          for (let j = 0; j < t2.length; j++) {
+            if (used2.has(j)) continue;
+            const w2 = t2[j];
+            let sim = levenshteinRatio(w1, w2);
+            if (w1 === w2) sim = 1;
+            else if (w1.startsWith(w2) || w2.startsWith(w1)) sim = Math.max(sim, 0.88);
+            if (sim > bestToken) {
+              bestToken = sim;
+              bestIdx = j;
+            }
+          }
+          if (bestToken >= 0.72 && bestIdx >= 0) {
+            used2.add(bestIdx);
+            matched += bestToken;
+          }
+        }
+        return matched / Math.max(t1.length, t2.length);
+      }
+
+      function nameSimilarity(readName, candidateName) {
+        const lev = levenshteinRatio(readName, candidateName);
+        const tok = tokenOverlapScore(readName, candidateName);
+        const n1 = norm(readName);
+        const n2 = norm(candidateName);
+        let prefixBonus = 0;
+        if (n1.startsWith(n2) || n2.startsWith(n1)) prefixBonus = 0.08;
+        return Math.min(1, lev * 0.42 + tok * 0.58 + prefixBonus);
+      }
+
+      function rebuildRosterFromDoc(docData) {
+        const namesSet = new Map();
+        const addCandidate = (val) => {
+          if (typeof val !== "string") return;
+          const cleaned = val.replace(/\s+/g, " ").trim();
+          if (cleaned.length >= 4 && !/^\d+$/.test(cleaned)) {
+            const key = norm(cleaned);
+            if (!namesSet.has(key)) namesSet.set(key, cleaned);
+          }
+        };
+
+        if (Array.isArray(db.people)) {
+          db.people.forEach((p) => addCandidate(p && p.name ? p.name : ""));
+        }
+
+        if (docData && typeof docData === "object") {
+          if (Array.isArray(docData.teachers)) {
+            docData.teachers.forEach((t) => addCandidate(typeof t === "string" ? t : t && t.name));
+          }
+          if (Array.isArray(docData.teacherNames)) {
+            docData.teacherNames.forEach((t) => addCandidate(t));
+          }
+          const sched = docData.schedule || docData.timetable || docData.table;
+          if (sched && typeof sched === "object") {
+            for (const [k, v] of Object.entries(sched)) {
+              if (Array.isArray(v)) {
+                addCandidate(k);
+              } else if (v && typeof v === "object") {
+                addCandidate(v.teacher || v.name || k);
+              }
+            }
+          }
+        }
+
+        rosterNames = Array.from(namesSet.values());
+      }
+
+      function resolveClosestRosterName(rawName) {
+        const cleaned = String(rawName || "").replace(/\s+/g, " ").trim();
+        if (!cleaned) return { canonical: "", raw: "", score: 0, matchedFromRoster: false };
+        if (matchedAliases[cleaned]) {
+          return { canonical: matchedAliases[cleaned], raw: cleaned, score: 1, matchedFromRoster: true };
+        }
+
+        const nRaw = norm(cleaned);
+        for (const rName of rosterNames) {
+          if (norm(rName) === nRaw) {
+            matchedAliases[cleaned] = rName;
+            return { canonical: rName, raw: cleaned, score: 1, matchedFromRoster: true };
+          }
+        }
+
+        let bestName = cleaned;
+        let bestScore = 0;
+        for (const rName of rosterNames) {
+          const score = nameSimilarity(cleaned, rName);
+          if (score > bestScore) {
+            bestScore = score;
+            bestName = rName;
+          }
+        }
+
+        if (rosterNames.length > 0 && bestScore >= 0.52) {
+          matchedAliases[cleaned] = bestName;
+          return { canonical: bestName, raw: cleaned, score: bestScore, matchedFromRoster: bestName !== cleaned };
+        }
+
+        return { canonical: cleaned, raw: cleaned, score: bestScore, matchedFromRoster: false };
+      }
 
       function setStatus(msg, isError = false) {
         const el = document.getElementById("pdf-status");
@@ -540,15 +669,19 @@
         return records;
       }
 
-      function ensurePerson(name) {
-        const n = norm(name);
-        if (!n) return null;
-        let existing = db.people.find((p) => norm(p.name) === n);
+      function ensurePerson(rawName) {
+        const resolved = resolveClosestRosterName(rawName);
+        const finalName = (resolved.canonical || rawName || "").trim();
+        if (!finalName) return { name: null, resolved };
+
+        let existing = db.people.find((p) => norm(p.name) === norm(finalName));
         if (!existing) {
-          existing = { name: name.trim() };
+          existing = { name: finalName, sourceName: resolved.raw !== finalName ? resolved.raw : undefined };
           db.people.push(existing);
+        } else if (resolved.raw && resolved.raw !== existing.name && !existing.sourceName) {
+          existing.sourceName = resolved.raw;
         }
-        return existing.name;
+        return { name: existing.name, resolved };
       }
 
       function addAbsence(personName, dateStr) {
@@ -575,22 +708,22 @@
           const m = parseMinutes(p.time);
           const prevM = prev ? parseMinutes(prev.time) : null;
           if (!prev || (m !== null && (prevM === null || m < prevM))) {
-            map.set(p.person, { name: p.person, time: p.time || "—" });
+            map.set(p.person, { name: p.person, sourceName: p.sourceName || "", time: p.time || "—" });
           }
         }
         return Array.from(map.values());
       }
 
       function getAbsentForDate(dateStr) {
-        const presentNames = new Set(getPresentForDate(dateStr).map((x) => x.name));
+        const presentNames = new Set(getPresentForDate(dateStr).map((x) => norm(x.name)));
         const explicitAbsNames = new Set(
           db.people
             .filter((p) => Array.isArray(db.absences[p.name]) && db.absences[p.name].includes(dateStr))
-            .map((p) => p.name)
+            .map((p) => norm(p.name))
         );
         return db.people
           .map((p) => p.name)
-          .filter((name) => !presentNames.has(name) && (explicitAbsNames.has(name) || db.punches.some((x) => x.date === dateStr)));
+          .filter((name) => !presentNames.has(norm(name)) && (explicitAbsNames.has(norm(name)) || db.punches.some((x) => x.date === dateStr)));
       }
 
       function computeLates() {
@@ -616,7 +749,7 @@
           }
           const m = parseMinutes(p.time);
           if (m === null) continue;
-          const key = `${p.person}||${p.date}`;
+          const key = `${norm(p.person)}||${p.date}`;
           const prev = firstPerDay.get(key);
           if (!prev || m < prev.mins) firstPerDay.set(key, { person: p.person, date: p.date, time: p.time, mins: m });
         }
@@ -632,20 +765,26 @@
       }
 
       function saveCache() {
-        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(db)); } catch (e) {}
+        try {
+          localStorage.setItem(LOCAL_KEY, JSON.stringify({ db, rosterNames, matchedAliases }));
+        } catch (e) {}
       }
 
       function loadCache() {
         try {
           const raw = localStorage.getItem(LOCAL_KEY);
           if (!raw) return;
-          const p = JSON.parse(raw);
+          const parsed = JSON.parse(raw);
+          const p = parsed.db || parsed;
           db = {
             people: Array.isArray(p.people) ? p.people : [],
             punches: Array.isArray(p.punches) ? p.punches : [],
             absences: p.absences && typeof p.absences === "object" ? p.absences : {},
             lates: p.lates && typeof p.lates === "object" ? p.lates : {}
           };
+          if (Array.isArray(parsed.rosterNames)) rosterNames = parsed.rosterNames;
+          if (parsed.matchedAliases && typeof parsed.matchedAliases === "object") matchedAliases = parsed.matchedAliases;
+          rebuildRosterFromDoc(null);
         } catch (e) {}
       }
 
@@ -667,7 +806,8 @@
                 people: db.people,
                 punches: db.punches,
                 absenceDaysByTeacher: db.absences,
-                latesByTeacher: db.lates
+                latesByTeacher: db.lates,
+                matchedAliases
               }
             })
           });
@@ -686,16 +826,21 @@
         try {
           const res = await fetch(`${MONGO_ENDPOINT}?_t=${Date.now()}`, { cache: "no-store" });
           const json = await res.json();
-          const rec = (json && json.data && json.data.attendanceRecords) || (json && json.attendanceRecords);
+          const rootData = (json && json.data) || json || {};
+          const rec = rootData.attendanceRecords;
           if (res.ok && rec) {
             if (Array.isArray(rec.people)) db.people = rec.people;
             if (Array.isArray(rec.punches)) db.punches = rec.punches;
             if (rec.absenceDaysByTeacher && typeof rec.absenceDaysByTeacher === "object") db.absences = rec.absenceDaysByTeacher;
             if (rec.latesByTeacher && typeof rec.latesByTeacher === "object") db.lates = rec.latesByTeacher;
+            if (rec.matchedAliases && typeof rec.matchedAliases === "object") matchedAliases = { ...matchedAliases, ...rec.matchedAliases };
+          }
+          rebuildRosterFromDoc(rootData);
+          if (res.ok) {
             saveCache();
             render();
+            setConnectionBadge(true, "MongoDB 24/7 متصل");
           }
-          if (res.ok) setConnectionBadge(true, "MongoDB 24/7 متصل");
         } catch (e) {
           setConnectionBadge(false, "محاولة اتصال بـ MongoDB...");
         } finally {
@@ -729,13 +874,18 @@
         const presentBody = document.getElementById("present-body");
         if (presentBody) {
           presentBody.innerHTML = presentList.length
-            ? presentList.map((p, i) => `
-                <tr>
-                  <td>${i + 1}</td>
-                  <td><strong>${p.name}</strong></td>
-                  <td>${p.time}</td>
-                  <td><span class="badge-ok">حاضر</span></td>
-                </tr>`).join("")
+            ? presentList.map((p, i) => {
+                const sub = p.sourceName && norm(p.sourceName) !== norm(p.name)
+                  ? `<span class="match-tag">مقروء من الملف: ${p.sourceName}</span>`
+                  : "";
+                return `
+                  <tr>
+                    <td>${i + 1}</td>
+                    <td><strong>${p.name}</strong>${sub}</td>
+                    <td>${p.time}</td>
+                    <td><span class="badge-ok">حاضر</span></td>
+                  </tr>`;
+              }).join("")
             : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا توجد بيانات حضور في هذا التاريخ</td></tr>`;
         }
 
@@ -790,7 +940,7 @@
                     <td style="color:var(--muted);font-size:0.78rem;">${lateText}</td>
                   </tr>`;
               }).join("")
-            : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">ارفع ملف كشف البصمة ليتم قراءته وعرضه تلقائياً</td></tr>`;
+            : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">ارفع ملف كشف البصمة ليتم قراءته ومطابقته وعرضه تلقائياً</td></tr>`;
         }
       }
 
@@ -809,7 +959,7 @@
           if (detailsEl) detailsEl.open = true;
           setStatus(
             sourceLabel === "pdf"
-              ? "تعذر استخراج نص عربي واضح من هذا الملف. غالباً يكون الملف صورة ممسوحة ضوئياً أو يستخدم خطوطاً غير مرمزة بـ Unicode؛ افتح قسم «النص المستخرج / لصق نص يدوي» لمراجعة الناتج أو لصق النص."
+              ? "تعذر استخراج نص عربي واضح من هذا الملف. افتح قسم «النص المستخرج / لصق نص يدوي» لمراجعة الناتج أو لصق النص."
               : "لم يتم العثور على أسماء واضحة في المحتوى المدخل.",
             true
           );
@@ -818,10 +968,14 @@
 
         const seenPunches = new Set(db.punches.map((p) => `${norm(p.person)}||${p.date}||${p.time}`));
         const datesInFile = new Set();
+        let fuzzyMatchedCount = 0;
 
         for (const r of records) {
-          const personName = ensurePerson(r.name);
+          const { name: personName, resolved } = ensurePerson(r.name);
           if (!personName) continue;
+          if (resolved && resolved.matchedFromRoster && norm(resolved.raw) !== norm(personName)) {
+            fuzzyMatchedCount += 1;
+          }
           datesInFile.add(r.date);
           if (r.explicitAbsent || !r.time) {
             addAbsence(personName, r.date);
@@ -829,26 +983,33 @@
             const key = `${norm(personName)}||${r.date}||${r.time}`;
             if (!seenPunches.has(key)) {
               seenPunches.add(key);
-              db.punches.push({ person: personName, date: r.date, time: r.time });
+              db.punches.push({
+                person: personName,
+                sourceName: resolved && resolved.raw !== personName ? resolved.raw : undefined,
+                date: r.date,
+                time: r.time
+              });
             }
           }
         }
 
         for (const d of datesInFile) {
-          const present = new Set(getPresentForDate(d).map((x) => x.name));
+          const present = new Set(getPresentForDate(d).map((x) => norm(x.name)));
           db.people.forEach((p) => {
-            if (!present.has(p.name)) addAbsence(p.name, d);
+            if (!present.has(norm(p.name))) addAbsence(p.name, d);
           });
         }
 
         render();
         await pushToMongo();
-        setStatus(`تمت قراءة الملف فوراً (${records.length} سجل بتاريخ ${detectedDate}) وتحديث الحضور والتأخيرات وحفظها على MongoDB.`);
+        setStatus(
+          `تمت قراءة الملف (${records.length} سجل بتاريخ ${detectedDate}) ومطابقة ${fuzzyMatchedCount} اسم مع كشف الموقع وحفظها على MongoDB.`
+        );
       }
 
       async function processUploadedFile(file) {
         if (!file) return;
-        setStatus(`جارٍ قراءة الملف مباشرة: ${file.name}...`);
+        setStatus(`جارٍ قراءة الملف ومطابقة الأسماء: ${file.name}...`);
         const fallbackDateEl = document.getElementById("target-date");
         const fallbackDate = (fallbackDateEl && fallbackDateEl.value) || new Date().toISOString().slice(0, 10);
         const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
