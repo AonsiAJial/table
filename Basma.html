@@ -167,7 +167,7 @@
       </div>
       <div id="pdf-status" class="status-note"></div>
 
-      <details class="paste-box">
+      <details class="paste-box" id="paste-details">
         <summary>النص المستخرج / لصق نص يدوي عند الحاجة</summary>
         <div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
           <textarea id="raw-text-input" placeholder="يُملأ تلقائياً بعد رفع الملف أو يمكنك لصق نص الكشف هنا..."></textarea>
@@ -265,15 +265,32 @@
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v7";
+      const LOCAL_KEY = "abs_late_247_clean_v8";
       const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
       let db = { people: [], punches: [], absences: {}, lates: {} };
       let autoSaveTimer = null;
       let isSyncing = false;
 
+      function normalizePresentationForms(str) {
+        let out = String(str || "");
+        try {
+          out = out.normalize("NFKC");
+        } catch (e) {}
+        return out;
+      }
+
+      function reverseArabicRuns(line) {
+        const s = normalizePresentationForms(line);
+        // عكس مقاطع الأحرف العربية المتصلة عندما يخزنها PDF بترتيب بصري معكوس
+        return s.replace(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+/g, (run) => {
+          const chars = Array.from(run);
+          return chars.reverse().join("");
+        });
+      }
+
       const norm = (s) =>
-        String(s || "")
+        normalizePresentationForms(s)
           .replace(/[\u064B-\u065F\u0670]/g, "")
           .replace(/\s+/g, " ")
           .replace(/[أإآ]/g, "ا")
@@ -337,7 +354,7 @@
       }
 
       function cleanCandidateName(text) {
-        const cleaned = String(text || "")
+        const cleaned = normalizePresentationForms(text)
           .replace(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/g, " ")
           .replace(/\d{1,2}[-/]\d{1,2}[-/]\d{4}/g, " ")
           .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ")
@@ -388,7 +405,6 @@
         return window.pdfjsLib && typeof window.pdfjsLib.getDocument === "function" ? window.pdfjsLib : null;
       }
 
-      // قراءة احتياطية مباشرة من بنية PDF النصية دون الاعتماد على الإنترنت في حال تعذر تحميل PDF.js
       function extractRawPdfStringsFallback(arrayBuffer) {
         const bytes = new Uint8Array(arrayBuffer);
         const rawStr = new TextDecoder("latin1").decode(bytes);
@@ -404,16 +420,11 @@
             .trim();
           if (decoded) chunks.push(decoded);
         }
-        if (chunks.length) {
-          lines.push(chunks.join(" "));
-        }
-        // استخراج سلاسل UTF-16BE إن وجدت
+        if (chunks.length) lines.push(chunks.join(" "));
         try {
           const utf16 = new TextDecoder("utf-16be").decode(bytes);
           const arMatches = utf16.match(/[\u0600-\u06FF0-9:\s/.-]{5,}/g);
-          if (arMatches && arMatches.length) {
-            lines.push(arMatches.join("\n"));
-          }
+          if (arMatches && arMatches.length) lines.push(arMatches.join("\n"));
         } catch (e) {}
         return lines;
       }
@@ -436,7 +447,7 @@
 
             for (const item of content.items) {
               if (!item || typeof item.str !== "string") continue;
-              const text = item.str.trim();
+              const text = normalizePresentationForms(item.str).trim();
               if (!text) continue;
               rawTokens.push(text);
               const yVal = item.transform && typeof item.transform[5] === "number" ? item.transform[5] : 0;
@@ -455,12 +466,18 @@
                 .join(" ")
                 .replace(/\s+/g, " ")
                 .trim();
-              if (line) allLines.push(line);
+              if (line) {
+                allLines.push(line);
+                const rev = reverseArabicRuns(line);
+                if (rev !== line) allLines.push(rev);
+              }
             }
 
-            // إضافة تسلسل نص الصفحة كخط إضافي لضمان التقاط أي سطر لم يُجمّع بالإحداثيات
             if (rawTokens.length) {
-              allLines.push(rawTokens.join(" "));
+              const joined = rawTokens.join(" ");
+              allLines.push(joined);
+              const revJoined = reverseArabicRuns(joined);
+              if (revJoined !== joined) allLines.push(revJoined);
             }
           }
         }
@@ -477,7 +494,7 @@
         const seen = new Set();
 
         for (const line of lines) {
-          const cleanLine = String(line || "").replace(/\s+/g, " ").trim();
+          const cleanLine = normalizePresentationForms(line).replace(/\s+/g, " ").trim();
           if (!cleanLine || /وقت الاعداد|وقت الإعداد|اعداد\d+|إعداد\d+/i.test(cleanLine)) continue;
 
           const date = parseDate(cleanLine, fallbackDate);
@@ -485,7 +502,6 @@
           const time = timeMatches.length ? timeMatches[0] : "";
           const isAbsentLine = /غائب|غياب/i.test(cleanLine) && !time;
 
-          // محاولة مباشرة لمطابقة (رقم وزاري/معرف) + (الاسم) + (وقت HH:MM) داخل سطر مدمج
           const inlineMatch = cleanLine.match(/\b\d{4,}\s+([\u0600-\u06FFa-zA-Z\s]{5,65}?)\s+(\d{1,2}:\d{2})\b/);
           if (inlineMatch) {
             const cand = cleanCandidateName(inlineMatch[1]);
@@ -789,9 +805,11 @@
 
         const records = parseRecordsFromLines(lines, detectedDate);
         if (!records.length) {
+          const detailsEl = document.getElementById("paste-details");
+          if (detailsEl) detailsEl.open = true;
           setStatus(
             sourceLabel === "pdf"
-              ? "تعذر استخراج نص عربي واضح من هذا الملف. تأكد من أن الملف نصي وليس صورة ممسوحة ضوئياً، أو افتحه وانسخ النص من قسم «النص المستخرج / لصق نص يدوي»."
+              ? "تعذر استخراج نص عربي واضح من هذا الملف. غالباً يكون الملف صورة ممسوحة ضوئياً أو يستخدم خطوطاً غير مرمزة بـ Unicode؛ افتح قسم «النص المستخرج / لصق نص يدوي» لمراجعة الناتج أو لصق النص."
               : "لم يتم العثور على أسماء واضحة في المحتوى المدخل.",
             true
           );
