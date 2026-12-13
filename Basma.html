@@ -232,6 +232,7 @@
       font-size: 0.8rem;
       color: var(--muted);
       margin-top: 6px;
+      word-break: break-word;
     }
   </style>
 </head>
@@ -292,7 +293,6 @@
       </div>
     </section>
 
-    <!-- كشف الحضور والغياب بشكل منفصل -->
     <section class="lists-grid">
       <div class="card">
         <div class="section-title">
@@ -332,7 +332,6 @@
       </div>
     </section>
 
-    <!-- سجل أيام الغياب والتأخيرات -->
     <section class="card">
       <div class="section-title">
         <span>سجل أيام الغياب والتأخيرات</span>
@@ -356,14 +355,15 @@
     </section>
   </div>
 
+  <!-- تحميل مكتبة PDF.js مباشرة بدون الاعتماد على dynamic import أو worker خارجي قد يحظره المتصفح -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     (function () {
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v1";
-      const PDFJS_MODULE_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.269/build/pdf.min.mjs";
-      const PDFJS_WORKER_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.269/build/pdf.worker.min.mjs";
+      const LOCAL_KEY = "abs_late_247_clean_v2";
+      const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
       let db = {
         people: [],
@@ -372,7 +372,6 @@
         lates: {}
       };
 
-      let pdfjsPromise = null;
       let autoSaveTimer = null;
       let isSyncing = false;
 
@@ -448,37 +447,57 @@
         return candidate;
       }
 
-      async function loadPdfJs() {
-        if (window.pdfjsLib && window.pdfjsLib.getDocument) {
+      async function ensurePdfLibLoaded() {
+        if (window.pdfjsLib && typeof window.pdfjsLib.getDocument === "function") {
           return window.pdfjsLib;
         }
-        if (!pdfjsPromise) {
-          pdfjsPromise = import(PDFJS_MODULE_URL).then((mod) => {
-            const lib = mod.default || mod;
-            if (lib.GlobalWorkerOptions) {
-              lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
-            }
-            window.pdfjsLib = lib;
-            return lib;
-          });
+        await new Promise((resolve, reject) => {
+          const existing = document.querySelector('script[data-pdfjs-fallback="1"]');
+          if (existing) {
+            existing.addEventListener("load", () => resolve(), { once: true });
+            existing.addEventListener("error", () => reject(new Error("تعذر تحميل مكتبة قراءة PDF")), { once: true });
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = PDFJS_LEGACY_URL;
+          script.async = true;
+          script.dataset.pdfjsFallback = "1";
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error("تعذر تحميل مكتبة قراءة PDF من الشبكة"));
+          document.head.appendChild(script);
+        });
+
+        if (!window.pdfjsLib || typeof window.pdfjsLib.getDocument !== "function") {
+          throw new Error("مكتبة PDF.js غير متاحة في المتصفح");
         }
-        return pdfjsPromise;
+        return window.pdfjsLib;
       }
 
       async function extractPdfLines(file) {
-        const pdfjsLib = await loadPdfJs();
+        const pdfjsLib = await ensurePdfLibLoaded();
+        if (pdfjsLib.GlobalWorkerOptions) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = "";
+        }
+
         const buf = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+        const loadingTask = pdfjsLib.getDocument({
+          data: new Uint8Array(buf),
+          disableWorker: true
+        });
+        const pdf = await loadingTask.promise;
         const allLines = [];
 
         for (let p = 1; p <= pdf.numPages; p++) {
           const page = await pdf.getPage(p);
           const content = await page.getTextContent();
           const rowsMap = new Map();
+          const pageChunks = [];
 
           for (const item of content.items) {
-            if (!item || typeof item.str !== "string" || !item.str.trim()) continue;
+            if (!item || typeof item.str !== "string") continue;
             const text = item.str.trim();
+            if (!text) continue;
+            pageChunks.push(text);
             const yVal = item.transform && typeof item.transform[5] === "number" ? item.transform[5] : 0;
             const xVal = item.transform && typeof item.transform[4] === "number" ? item.transform[4] : 0;
             const yBucket = Math.round(yVal / 5) * 5;
@@ -496,6 +515,10 @@
               .replace(/\s+/g, " ")
               .trim();
             if (line) allLines.push(line);
+          }
+
+          if (pageChunks.length) {
+            allLines.push(pageChunks.join(" "));
           }
         }
 
@@ -877,7 +900,12 @@
 
         const records = parseRecordsFromLines(lines, fallbackDate);
         if (!records.length) {
-          setStatus("لم يتم العثور على أسماء واضحة في الملف.", true);
+          setStatus(
+            isPdf
+              ? "تم فتح ملف PDF ولكن لم يُعثر على نص واضح فيه (إذا كان الملف صورة ممسوحة ضوئياً، يرجى تصديره كـ PDF نصي أو رفعه كملف نصي/جدول)."
+              : "لم يتم العثور على أسماء واضحة في الملف.",
+            true
+          );
           return;
         }
 
@@ -953,7 +981,7 @@
               try {
                 await processUploadedFile(droppedFile);
               } catch (err) {
-                setStatus("حدث خطأ أثناء معالجة الملف: " + err.message, true);
+                setStatus("حدث خطأ أثناء معالجة الملف: " + (err && err.message ? err.message : err), true);
               }
             }
           });
@@ -964,7 +992,7 @@
             try {
               await processUploadedFile(file);
             } catch (err) {
-              setStatus("حدث خطأ أثناء قراءة الملف: " + err.message, true);
+              setStatus("حدث خطأ أثناء قراءة الملف: " + (err && err.message ? err.message : err), true);
             } finally {
               ev.target.value = "";
             }
