@@ -128,7 +128,6 @@
     .badge-late { background: var(--warn-bg); color: var(--warn); padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
     .badge-ok { background: var(--ok-bg); color: var(--ok); padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
     .match-tag { font-size: 0.72rem; color: var(--muted); display: block; margin-top: 2px; }
-    .mini-btn { font-family: inherit; font-size: 0.74rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; border: 1px solid #fecaca; background: var(--danger-bg); color: var(--danger); cursor: pointer; }
     .status-note { font-size: 0.82rem; color: var(--muted); margin-top: 6px; word-break: break-word; font-weight: 600; }
     details.paste-box { margin-top: 10px; border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; background: var(--surface-alt); }
     details.paste-box summary { cursor: pointer; font-size: 0.84rem; font-weight: 700; color: var(--primary); }
@@ -173,7 +172,7 @@
           title="اختر ملف إكسل أو PDF"
         />
         <strong>اضغط هنا أو اسحب ملف الكشف (XLSX / XLS / CSV / PDF / TXT / HTML)</strong>
-        <span>يقرأ ملفات الإكسل و PDF فور رفعها ويطابق الأسماء مع كشف الموقع ويحدّث الكشوف والسجل تلقائياً</span>
+        <span>يقرأ وقت بصمة الدخول ويحسب تأخيرات اليوم ويحفظها في MongoDB لحساب تأخيرات الأسبوع</span>
       </div>
       <div id="pdf-status" class="status-note"></div>
 
@@ -220,7 +219,7 @@
               <tr>
                 <th>#</th>
                 <th>الاسم</th>
-                <th>وقت البصمة</th>
+                <th>بصمة الدخول</th>
                 <th>الحالة</th>
               </tr>
             </thead>
@@ -262,7 +261,7 @@
             <tr>
               <th>#</th>
               <th>الاسم</th>
-              <th>وقت البصمة</th>
+              <th>بصمة الدخول</th>
               <th>مدة التأخير</th>
               <th>الحالة</th>
             </tr>
@@ -289,7 +288,7 @@
               <th>الاسم</th>
               <th>عدد تأخيرات الأسبوع</th>
               <th>إجمالي دقائق التأخير</th>
-              <th>تفاصيل أيام وساعات التأخير</th>
+              <th>تفاصيل أيام وبصمات الدخول المتأخرة</th>
             </tr>
           </thead>
           <tbody id="weekly-late-body"></tbody>
@@ -305,11 +304,18 @@
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v11";
+      const LOCAL_KEY = "abs_late_247_clean_v12";
       const XLSX_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
       const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
-      let db = { people: [], punches: [], absences: {}, lates: {} };
+      // dailyLatesByTeacher: { [teacherName]: { [dateStr]: { date, checkInTime, lateMinutes, workStartTime, graceMinutes } } }
+      let db = {
+        people: [],
+        punches: [],
+        absences: {},
+        dailyLates: {},
+        lates: {}
+      };
       let rosterNames = [];
       let matchedAliases = {};
       let autoSaveTimer = null;
@@ -496,6 +502,17 @@
         return d.toISOString().slice(0, 10);
       }
 
+      function normalizeTime24(hh, mm, period = "") {
+        let h = parseInt(hh, 10);
+        const m = parseInt(mm, 10);
+        if (isNaN(h) || isNaN(m) || m < 0 || m > 59) return "";
+        const p = String(period || "").toLowerCase();
+        if ((p === "pm" || /م|مساء/.test(p)) && h < 12) h += 12;
+        if ((p === "am" || /ص|صباح/.test(p)) && h === 12) h = 0;
+        if (h < 0 || h > 23) return "";
+        return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+      }
+
       function formatExcelTimeValue(val) {
         if (typeof val === "number" && !isNaN(val) && val >= 0 && val < 1) {
           const totalMins = Math.round(val * 24 * 60);
@@ -503,8 +520,8 @@
           const m = totalMins % 60;
           return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
         }
-        const m = String(val || "").match(/(\d{1,2}):(\d{2})/);
-        return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
+        const m = String(val || "").match(/(\d{1,2}):(\d{2})(?:\s*(am|pm|ص|م|صباحا|مساء))?/i);
+        return m ? normalizeTime24(m[1], m[2], m[3] || "") : "";
       }
 
       function formatExcelDateValue(val) {
@@ -549,22 +566,56 @@
         return fallback;
       }
 
+      // Extracts the entry/check-in punch time from a row/line
+      function extractEntryTime(line) {
+        const s = normalizePresentationForms(line);
+
+        // 1. Explicit entry/check-in markers if present
+        const labeledEntry = s.match(/(?:دخول|حضور|بصمة\s*الدخول|وقت\s*الدخول|entry|in|check[\s_-]*in)\s*[:：|-]?\s*(\d{1,2}:\d{2}(?::\d{2})?)(?:\s*(am|pm|ص|م|صباحا|مساء))?/i);
+        if (labeledEntry) {
+          const formatted = normalizeTime24(labeledEntry[1].split(":")[0], labeledEntry[1].split(":")[1], labeledEntry[2] || "");
+          if (formatted) return formatted;
+        }
+
+        // 2. Collect all valid HH:MM times in the line (excluding HH:MM:SS seconds or pure date/duration)
+        const matches = Array.from(s.matchAll(/\b(\d{1,2}):(\d{2})(?::\d{2})?\b(?:\s*(am|pm|ص|م|صباحا|مساء))?/gi));
+        const validTimes = [];
+        for (const m of matches) {
+          const t = normalizeTime24(m[1], m[2], m[3] || "");
+          if (t) {
+            const mins = parseMinutes(t);
+            validTimes.push({ time: t, mins });
+          }
+        }
+        if (!validTimes.length) return "";
+
+        // 3. Morning / earliest entry punch (04:00 - 13:59 prioritized if multiple punches exist on same line)
+        const morningTimes = validTimes.filter((x) => x.mins !== null && x.mins >= 240 && x.mins <= 839);
+        if (morningTimes.length) {
+          morningTimes.sort((a, b) => a.mins - b.mins);
+          return morningTimes[0].time;
+        }
+
+        validTimes.sort((a, b) => a.mins - b.mins);
+        return validTimes[0].time;
+      }
+
       function cleanCandidateName(text) {
         const cleaned = normalizePresentationForms(text)
           .replace(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/g, " ")
           .replace(/\d{1,2}[-/]\d{1,2}[-/]\d{4}/g, " ")
-          .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ")
+          .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b(?:\s*(?:am|pm|ص|م|صباحا|مساء))?/gi, " ")
           .replace(/\b\d+\b/g, " ")
           .replace(/[^\u0600-\u06FFa-zA-Z\s]/g, " ")
           .replace(/\s+/g, " ")
           .trim();
 
         const stopWords = new Set([
-          "حضور", "انصراف", "غياب", "غائب", "تأخير", "متأخر", "كشف", "البصمة",
+          "حضور", "انصراف", "خروج", "دخول", "غياب", "غائب", "تأخير", "متأخر", "كشف", "البصمة",
           "الاسم", "الإسم", "التاريخ", "الوقت", "الساعة", "دقيقة", "رقم", "الوظيفي", "الوطني",
           "الوزاري", "صفحة", "من", "الى", "إلى", "يوم", "الاحد", "الأحد", "الاثنين", "الإثنين",
           "الثلاثاء", "الاربعاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "صباحا", "مساء",
-          "اول", "اخر", "تسجيل", "دخول", "خروج", "الاجمالي", "الإجمالي", "الاعداد", "الإعداد"
+          "اول", "اخر", "تسجيل", "الاجمالي", "الإجمالي", "الاعداد", "الإعداد"
         ]);
 
         const words = cleaned.split(/\s+/).filter((w) => w.length >= 2 && !stopWords.has(norm(w)));
@@ -727,19 +778,18 @@
           if (!cleanLine || /وقت الاعداد|وقت الإعداد|اعداد\d+|إعداد\d+/i.test(cleanLine)) continue;
 
           const date = parseDate(cleanLine, fallbackDate);
-          const timeMatches = Array.from(cleanLine.matchAll(/\b(\d{1,2}:\d{2})\b/g)).map((m) => m[1]);
-          const time = timeMatches.length ? timeMatches[0] : "";
-          const isAbsentLine = /غائب|غياب/i.test(cleanLine) && !time;
+          const checkInTime = extractEntryTime(cleanLine);
+          const isAbsentLine = /غائب|غياب/i.test(cleanLine) && !checkInTime;
 
           const inlineMatch = cleanLine.match(/\b\d{4,}\s+([\u0600-\u06FFa-zA-Z\s]{5,65}?)\s+(\d{1,2}:\d{2})\b/);
           if (inlineMatch) {
             const cand = cleanCandidateName(inlineMatch[1]);
             if (cand) {
-              const t = inlineMatch[2];
+              const t = checkInTime || normalizeTime24(inlineMatch[2].split(":")[0], inlineMatch[2].split(":")[1]);
               const key = `${norm(cand)}||${date}||${t}||pres`;
               if (!seen.has(key)) {
                 seen.add(key);
-                records.push({ name: cand, date, time: t, explicitAbsent: false });
+                records.push({ name: cand, date, checkInTime: t, explicitAbsent: false });
               }
               continue;
             }
@@ -758,10 +808,10 @@
           }
 
           if (personName) {
-            const key = `${norm(personName)}||${date}||${time}||${isAbsentLine ? "abs" : "pres"}`;
+            const key = `${norm(personName)}||${date}||${checkInTime}||${isAbsentLine ? "abs" : "pres"}`;
             if (!seen.has(key)) {
               seen.add(key);
-              records.push({ name: personName, date, time, explicitAbsent: isAbsentLine });
+              records.push({ name: personName, date, checkInTime, explicitAbsent: isAbsentLine });
             }
           }
         }
@@ -793,16 +843,103 @@
         }
       }
 
+      // Computes and stores daily check-in lates per teacher & date, then aggregates weekly lates
+      function computeAndStoreLates() {
+        const startEl = document.getElementById("work-start");
+        const graceEl = document.getElementById("grace-min");
+        const weekEl = document.getElementById("week-start");
+
+        const workStartVal = (startEl && startEl.value) || "07:45";
+        const startMin = parseMinutes(workStartVal);
+        const grace = Math.max(0, parseInt((graceEl && graceEl.value) || "0", 10) || 0);
+        const weekStart = weekEl ? weekEl.value : "";
+        const wStartDate = weekStart ? new Date(weekStart + "T00:00:00") : null;
+        const wEndDate = wStartDate ? new Date(wStartDate.getTime() + 6 * 86400000) : null;
+
+        if (!db.dailyLates || typeof db.dailyLates !== "object") {
+          db.dailyLates = {};
+        }
+
+        // Earliest check-in punch per teacher per day across all stored punches
+        const earliestCheckInByTeacherDay = new Map();
+        for (const p of db.punches) {
+          const tStr = p.checkInTime || p.time;
+          const m = parseMinutes(tStr);
+          if (m === null) continue;
+          const key = `${norm(p.person)}||${p.date}`;
+          const prev = earliestCheckInByTeacherDay.get(key);
+          if (!prev || m < prev.mins) {
+            earliestCheckInByTeacherDay.set(key, {
+              teacherName: p.person,
+              date: p.date,
+              checkInTime: tStr,
+              mins: m
+            });
+          }
+        }
+
+        // Calculate daily late minutes for each teacher & date and save in db.dailyLates
+        for (const entry of earliestCheckInByTeacherDay.values()) {
+          const teacher = entry.teacherName;
+          if (!db.dailyLates[teacher] || typeof db.dailyLates[teacher] !== "object") {
+            db.dailyLates[teacher] = {};
+          }
+          const diff = startMin !== null ? entry.mins - (startMin + grace) : 0;
+          if (diff > 0) {
+            db.dailyLates[teacher][entry.date] = {
+              date: entry.date,
+              checkInTime: entry.checkInTime,
+              lateMinutes: diff,
+              workStartTime: workStartVal,
+              graceMinutes: grace
+            };
+          } else {
+            delete db.dailyLates[teacher][entry.date];
+          }
+        }
+
+        // Build weekly late list per teacher for the selected week (Sunday..Saturday)
+        const weeklyLatesObj = {};
+        db.people.forEach((p) => { weeklyLatesObj[p.name] = []; });
+
+        for (const [teacherName, dayMap] of Object.entries(db.dailyLates)) {
+          if (!dayMap || typeof dayMap !== "object") continue;
+          const list = [];
+          for (const [dateStr, rec] of Object.entries(dayMap)) {
+            if (!rec || !rec.lateMinutes || rec.lateMinutes <= 0) continue;
+            if (wStartDate && wEndDate) {
+              const d = new Date(dateStr + "T00:00:00");
+              if (isNaN(d.getTime()) || d < wStartDate || d > wEndDate) continue;
+            }
+            list.push({
+              date: dateStr,
+              time: rec.checkInTime,
+              mins: Number(rec.lateMinutes)
+            });
+          }
+          list.sort((a, b) => a.date.localeCompare(b.date));
+          weeklyLatesObj[teacherName] = list;
+        }
+
+        db.lates = weeklyLatesObj;
+      }
+
       function getPresentListForDate(dateStr) {
         const map = new Map();
         for (const p of db.punches) {
           if (p.date !== dateStr) continue;
+          const tStr = p.checkInTime || p.time;
+          if (!tStr) continue;
           const key = norm(p.person);
           const prev = map.get(key);
-          const m = parseMinutes(p.time);
-          const prevM = prev ? parseMinutes(prev.time) : null;
+          const m = parseMinutes(tStr);
+          const prevM = prev ? parseMinutes(prev.checkInTime) : null;
           if (!prev || (m !== null && (prevM === null || m < prevM))) {
-            map.set(key, { name: p.person, sourceName: p.sourceName || "", time: p.time || "—" });
+            map.set(key, {
+              name: p.person,
+              sourceName: p.sourceName || "",
+              checkInTime: tStr
+            });
           }
         }
         return Array.from(map.values());
@@ -829,44 +966,6 @@
           }));
       }
 
-      function computeLates() {
-        const startEl = document.getElementById("work-start");
-        const graceEl = document.getElementById("grace-min");
-        const weekEl = document.getElementById("week-start");
-
-        const startMin = parseMinutes(startEl ? startEl.value : "07:45");
-        const grace = Math.max(0, parseInt((graceEl && graceEl.value) || "0", 10) || 0);
-        const weekStart = weekEl ? weekEl.value : "";
-        const wStartDate = weekStart ? new Date(weekStart + "T00:00:00") : null;
-        const wEndDate = wStartDate ? new Date(wStartDate.getTime() + 6 * 86400000) : null;
-
-        const latesObj = {};
-        db.people.forEach((p) => { latesObj[p.name] = []; });
-        if (startMin === null) { db.lates = latesObj; return; }
-
-        const firstPerDay = new Map();
-        for (const p of db.punches) {
-          if (wStartDate && wEndDate) {
-            const d = new Date(p.date + "T00:00:00");
-            if (isNaN(d.getTime()) || d < wStartDate || d > wEndDate) continue;
-          }
-          const m = parseMinutes(p.time);
-          if (m === null) continue;
-          const key = `${norm(p.person)}||${p.date}`;
-          const prev = firstPerDay.get(key);
-          if (!prev || m < prev.mins) firstPerDay.set(key, { person: p.person, date: p.date, time: p.time, mins: m });
-        }
-
-        for (const item of firstPerDay.values()) {
-          const diff = item.mins - (startMin + grace);
-          if (diff > 0) {
-            if (!Array.isArray(latesObj[item.person])) latesObj[item.person] = [];
-            latesObj[item.person].push({ date: item.date, time: item.time, mins: diff });
-          }
-        }
-        db.lates = latesObj;
-      }
-
       function saveCache() {
         try {
           localStorage.setItem(LOCAL_KEY, JSON.stringify({ db, rosterNames, matchedAliases }));
@@ -883,6 +982,7 @@
             people: Array.isArray(p.people) ? p.people : [],
             punches: Array.isArray(p.punches) ? p.punches : [],
             absences: p.absences && typeof p.absences === "object" ? p.absences : {},
+            dailyLates: p.dailyLates && typeof p.dailyLates === "object" ? p.dailyLates : {},
             lates: p.lates && typeof p.lates === "object" ? p.lates : {}
           };
           if (Array.isArray(parsed.rosterNames)) rosterNames = parsed.rosterNames;
@@ -892,6 +992,7 @@
       }
 
       async function pushToMongo() {
+        computeAndStoreLates();
         saveCache();
         if (isSyncing) return;
         isSyncing = true;
@@ -909,6 +1010,7 @@
                 people: db.people,
                 punches: db.punches,
                 absenceDaysByTeacher: db.absences,
+                dailyLatesByTeacher: db.dailyLates,
                 latesByTeacher: db.lates,
                 matchedAliases
               }
@@ -935,11 +1037,13 @@
             if (Array.isArray(rec.people)) db.people = rec.people;
             if (Array.isArray(rec.punches)) db.punches = rec.punches;
             if (rec.absenceDaysByTeacher && typeof rec.absenceDaysByTeacher === "object") db.absences = rec.absenceDaysByTeacher;
+            if (rec.dailyLatesByTeacher && typeof rec.dailyLatesByTeacher === "object") db.dailyLates = rec.dailyLatesByTeacher;
             if (rec.latesByTeacher && typeof rec.latesByTeacher === "object") db.lates = rec.latesByTeacher;
             if (rec.matchedAliases && typeof rec.matchedAliases === "object") matchedAliases = { ...matchedAliases, ...rec.matchedAliases };
           }
           rebuildRosterFromDoc(rootData);
           if (res.ok) {
+            computeAndStoreLates();
             saveCache();
             render();
             setConnectionBadge(true, "MongoDB 24/7 متصل");
@@ -964,7 +1068,7 @@
       }
 
       function render() {
-        computeLates();
+        computeAndStoreLates();
         const targetDateEl = document.getElementById("target-date");
         const weekStartEl = document.getElementById("week-start");
         const targetDate = targetDateEl ? targetDateEl.value : "";
@@ -988,27 +1092,28 @@
         let totalWeekLates = 0;
 
         for (const p of db.people) {
-          const lates = Array.isArray(db.lates[p.name]) ? db.lates[p.name] : [];
-          totalWeekLates += lates.length;
-
-          const todayLate = lates.find((l) => l.date === targetDate);
-          if (todayLate) {
+          const dayLatesMap = (db.dailyLates && db.dailyLates[p.name]) || {};
+          const todayRec = dayLatesMap[targetDate];
+          if (todayRec && todayRec.lateMinutes > 0) {
             lateTodayList.push({
               name: p.name,
               sourceName: p.sourceName || "",
-              time: todayLate.time,
-              mins: todayLate.mins
+              checkInTime: todayRec.checkInTime,
+              mins: Number(todayRec.lateMinutes)
             });
           }
 
-          if (lates.length > 0) {
-            const totalMins = lates.reduce((acc, item) => acc + (Number(item.mins) || 0), 0);
+          const weekLates = Array.isArray(db.lates[p.name]) ? db.lates[p.name] : [];
+          totalWeekLates += weekLates.length;
+
+          if (weekLates.length > 0) {
+            const totalMins = weekLates.reduce((acc, item) => acc + (Number(item.mins) || 0), 0);
             weeklyLateRows.push({
               name: p.name,
               sourceName: p.sourceName || "",
-              count: lates.length,
+              count: weekLates.length,
               totalMins,
-              details: lates
+              details: weekLates
             });
           }
         }
@@ -1029,7 +1134,7 @@
         if (cntAbsent) cntAbsent.textContent = absentList.length;
         if (cntLateToday) cntLateToday.textContent = lateTodayList.length;
 
-        // 1. كشف الحضور المستقل
+        // 1. كشف الحضور مستقل
         const presentBody = document.getElementById("present-body");
         if (presentBody) {
           presentBody.innerHTML = presentList.length
@@ -1037,13 +1142,13 @@
                 <tr>
                   <td>${i + 1}</td>
                   <td>${formatNameCell(item.name, item.sourceName)}</td>
-                  <td>${item.time}</td>
+                  <td>${item.checkInTime}</td>
                   <td><span class="badge-ok">حاضر</span></td>
                 </tr>`).join("")
             : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا يوجد حضور مسجل في هذا التاريخ</td></tr>`;
         }
 
-        // 2. كشف الغياب المستقل
+        // 2. كشف الغياب مستقل
         const absentBody = document.getElementById("absent-body");
         if (absentBody) {
           absentBody.innerHTML = absentList.length
@@ -1057,7 +1162,7 @@
             : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا يوجد غياب مسجل في هذا التاريخ</td></tr>`;
         }
 
-        // 3. كشف المتأخرين المستقل
+        // 3. كشف المتأخرين مستقل
         const lateTodayBody = document.getElementById("late-today-body");
         if (lateTodayBody) {
           lateTodayBody.innerHTML = lateTodayList.length
@@ -1065,14 +1170,14 @@
                 <tr>
                   <td>${i + 1}</td>
                   <td>${formatNameCell(item.name, item.sourceName)}</td>
-                  <td>${item.time}</td>
+                  <td>${item.checkInTime}</td>
                   <td><span class="badge-late">+${item.mins} دقيقة</span></td>
                   <td><span class="badge-late">متأخر</span></td>
                 </tr>`).join("")
             : `<tr><td colspan="5" style="text-align:center;color:var(--muted);">لا يوجد متأخرون في التاريخ المحدد</td></tr>`;
         }
 
-        // 4. سجل المتأخرين أسبوعياً المستقل
+        // 4. سجل المتأخرين أسبوعياً مستقل
         const searchEl = document.getElementById("search-box");
         const q = norm(searchEl ? searchEl.value : "");
         const filteredWeekly = weeklyLateRows.filter(
@@ -1087,7 +1192,7 @@
           weeklyLateBody.innerHTML = filteredWeekly.length
             ? filteredWeekly.map((row, i) => {
                 const detailText = row.details
-                  .map((d) => `${d.date} (${d.time} / +${d.mins}د)`)
+                  .map((d) => `${d.date} (دخول ${d.time} / +${d.mins}د)`)
                   .join("، ");
                 return `
                   <tr>
@@ -1122,7 +1227,7 @@
           return;
         }
 
-        const seenPunches = new Set(db.punches.map((p) => `${norm(p.person)}||${p.date}||${p.time}`));
+        const seenPunches = new Set(db.punches.map((p) => `${norm(p.person)}||${p.date}||${p.checkInTime || p.time}`));
         const datesInFile = new Set();
         let fuzzyMatchedCount = 0;
 
@@ -1133,17 +1238,18 @@
             fuzzyMatchedCount += 1;
           }
           datesInFile.add(r.date);
-          if (r.explicitAbsent || !r.time) {
+          if (r.explicitAbsent || !r.checkInTime) {
             addAbsence(personName, r.date);
           } else {
-            const key = `${norm(personName)}||${r.date}||${r.time}`;
+            const key = `${norm(personName)}||${r.date}||${r.checkInTime}`;
             if (!seenPunches.has(key)) {
               seenPunches.add(key);
               db.punches.push({
                 person: personName,
                 sourceName: resolved && resolved.raw !== personName ? resolved.raw : undefined,
                 date: r.date,
-                time: r.time
+                checkInTime: r.checkInTime,
+                time: r.checkInTime
               });
             }
           }
@@ -1157,16 +1263,17 @@
           });
         }
 
+        computeAndStoreLates();
         render();
         await pushToMongo();
         setStatus(
-          `تمت قراءة الملف (${sourceLabel.toUpperCase()} / ${records.length} سجل بتاريخ ${detectedDate}) ومطابقة ${fuzzyMatchedCount} اسم مع كشف الموقع وتحديث الكشوف والسجل.`
+          `تمت قراءة بصمات الدخول (${sourceLabel.toUpperCase()} / ${records.length} سجل بتاريخ ${detectedDate})، مطابقة ${fuzzyMatchedCount} اسم، وحفظ تأخيرات اليوم والأسبوع في MongoDB.`
         );
       }
 
       async function processUploadedFile(file) {
         if (!file) return;
-        setStatus(`جارٍ قراءة الملف ومطابقة الأسماء: ${file.name}...`);
+        setStatus(`جارٍ قراءة بصمات الدخول ومطابقة الأسماء: ${file.name}...`);
         const fallbackDateEl = document.getElementById("target-date");
         const fallbackDate = (fallbackDateEl && fallbackDateEl.value) || new Date().toISOString().slice(0, 10);
         const lowerName = String(file.name || "").toLowerCase();
@@ -1249,6 +1356,7 @@
             if (id === "target-date" && weekStartEl && targetDateEl) {
               weekStartEl.value = getSunday(targetDateEl.value);
             }
+            computeAndStoreLates();
             render();
             scheduleAutoSave();
           });
@@ -1258,6 +1366,7 @@
         if (searchBox) searchBox.addEventListener("input", render);
 
         loadCache();
+        computeAndStoreLates();
         render();
         pullFromMongo();
 
