@@ -304,15 +304,53 @@
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v13";
+      const LOCAL_KEY = "abs_late_247_clean_v14";
       const XLSX_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
       const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
-      // الأسماء الأساسية المعتمدة في الكشف
+      // قائمة الأسماء الأساسية المستخرجة من الملفات مضافاً إليها الأسماء المطلوبة
       const CORE_ROSTER_NAMES = [
+        "احمد محمد عبد الرحيم ابو عناب",
+        "مؤمن محمد توفيق عبد ربه",
+        "محمد سالم مصطفى العايد",
+        "احمد محمد هاشم محمد",
+        "ايسر نائل سعيد ياسين",
+        "غسان مهدى احمد احميدى",
+        "مشهور فهيم سليمان الصمادي",
+        "يوسف محمد ابراهيم خواجه",
+        "محمد عبد الفتاح طه خليل",
+        "خالد عبد الله محمد البشير",
+        "ثائر فريد احمد يحيى",
         "محمد فريد خليل الفيومي",
+        "محمد خير محمد نذير احمد المصري",
+        "علاء الدين احمد صادق",
+        "حاتم محمد اسماعيل عودة",
+        "امجد نضال عزت ابو ليلى",
+        "ظاهر عطا الله محمود الخطيب",
+        "عزالدين ابراهيم محمد بكر",
+        "عيسى محمد احمد دار ابو عيسى",
+        "مالك عبد الله محسن النويري",
+        "بشار خلف مصطفى العايد",
+        "رباح احمد محمود الفضيلات",
+        "طارق يوسف سليمان المصالحه",
+        "علاء احمد حسين الدعامسه",
+        "محمد وليد محمد الجندي",
+        "مشعل يوسف موسى الشوابكه",
+        "يزيد محمود احمد الكعابنة",
+        "حذيفه محمد عبد الجواد الخطيب",
+        "ابراهيم سعيد محمد الراعي",
+        "معتز احمد محمد جانم",
+        "محمد عبد الرحمن هاشم رمزي",
+        "حسن جاسر صبحي ابو الريش",
+        "محمد احمد محمد الدعجه",
+        "علي خضر علي الزواهره",
+        "محمد قاسم محمد قصقص",
+        "ابراهيم سعدات خليل السعدى",
+        "امين اسامة امين حماد",
+        "بهاء الدين علي عبد الحميد ابو قطام",
+        "محمد عوض عبد القادر الخواجا",
         "محمد خير محمد المصري"
-      ];
+];
 
       let db = {
         people: [],
@@ -334,14 +372,14 @@
 
       function reverseArabicRuns(line) {
         const s = normalizePresentationForms(line);
-        return s.replace(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+/g, (run) => {
+        return s.replace(/[؀-ۿݐ-ݿࢠ-ࣿ]+/g, (run) => {
           return Array.from(run).reverse().join("");
         });
       }
 
       function norm(s) {
         return normalizePresentationForms(s)
-          .replace(/[\u064B-\u065F\u0670]/g, "")
+          .replace(/[ً-ٰٟ]/g, "")
           .replace(/عبد\s+/g, "عبد")
           .replace(/\s+/g, " ")
           .replace(/[أإآ]/g, "ا")
@@ -560,9 +598,9 @@
 
       function parseDate(str, fallback) {
         const s = String(str || "");
-        const iso = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        const iso = s.match(/(\d{4})[- /](\d{1,2})[- /](\d{1,2})/);
         if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
-        const dmy = s.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+        const dmy = s.match(/(\d{1,2})[- /](\d{1,2})[- /](\d{4})/);
         if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
         return fallback;
       }
@@ -571,7 +609,7 @@
         for (const line of lines) {
           const txt = String(line || "");
           if (/وقت الاعداد|وقت الإعداد/i.test(txt)) continue;
-          const m = txt.match(/(?:التاريخ|من)\s*[:：]?\s*(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})/i);
+          const m = txt.match(/(?:التاريخ|من)\s*[:：]?\s*(\d{4}[- /]\d{1,2}[- /]\d{1,2}|\d{1,2}[- /]\d{1,2}[- /]\d{4})/i);
           if (m) return parseDate(m[1], fallback);
         }
         for (const line of lines) {
@@ -592,7 +630,7 @@
           if (formatted) return formatted;
         }
 
-        const matches = Array.from(s.matchAll(/\b(\d{1,2}):(\d{2})(?::\d{2})?\b(?:\s*(am|pm|ص|م|صباحا|مساء))?/gi));
+        const matches = Array.from(s.matchAll(/(\d{1,2}):(\d{2})(?::\d{2})?(?:\s*(am|pm|ص|م|صباحا|مساء))?/gi));
         const validTimes = [];
         for (const m of matches) {
           const t = normalizeTime24(m[1], m[2], m[3] || "");
@@ -615,11 +653,11 @@
 
       function cleanCandidateName(text) {
         const cleaned = normalizePresentationForms(text)
-          .replace(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/g, " ")
-          .replace(/\d{1,2}[-/]\d{1,2}[-/]\d{4}/g, " ")
-          .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b(?:\s*(?:am|pm|ص|م|صباحا|مساء))?/gi, " ")
-          .replace(/\b\d+\b/g, " ")
-          .replace(/[^\u0600-\u06FFa-zA-Z\s]/g, " ")
+          .replace(/\d{4}[- /]\d{1,2}[- /]\d{1,2}/g, " ")
+          .replace(/\d{1,2}[- /]\d{1,2}[- /]\d{4}/g, " ")
+          .replace(/\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:am|pm|ص|م|صباحا|مساء))?/gi, " ")
+          .replace(/\d+/g, " ")
+          .replace(/[^؀-ۿa-zA-Z\s]/g, " ")
           .replace(/\s+/g, " ")
           .trim();
 
@@ -702,22 +740,23 @@
         const bytes = new Uint8Array(arrayBuffer);
         const rawStr = new TextDecoder("latin1").decode(bytes);
         const lines = [];
-        const literalMatches = rawStr.matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g);
+        const literalMatches = rawStr.matchAll(/\(([^()\]*(?:\.[^()\]*)*)\)/g);
         const chunks = [];
         for (const m of literalMatches) {
           const decoded = m[1]
-            .replace(/\\n/g, " ")
-            .replace(/\\r/g, " ")
-            .replace(/\\\(/g, "(")
-            .replace(/\\\)/g, ")")
+            .replace(/\n/g, " ")
+            .replace(/\r/g, " ")
+            .replace(/\\(/g, "(")
+            .replace(/\\)/g, ")")
             .trim();
           if (decoded) chunks.push(decoded);
         }
         if (chunks.length) lines.push(chunks.join(" "));
         try {
           const utf16 = new TextDecoder("utf-16be").decode(bytes);
-          const arMatches = utf16.match(/[\u0600-\u06FF0-9:\s/.-]{5,}/g);
-          if (arMatches && arMatches.length) lines.push(arMatches.join("\n"));
+          const arMatches = utf16.match(/[؀-ۿ0-9:\s/.-]{5,}/g);
+          if (arMatches && arMatches.length) lines.push(arMatches.join("
+"));
         } catch (e) {}
         return lines;
       }
@@ -794,7 +833,7 @@
           const checkInTime = extractEntryTime(cleanLine);
           const isAbsentLine = /غائب|غياب/i.test(cleanLine) && !checkInTime;
 
-          const inlineMatch = cleanLine.match(/\b\d{4,}\s+([\u0600-\u06FFa-zA-Z\s]{5,65}?)\s+(\d{1,2}:\d{2})\b/);
+          const inlineMatch = cleanLine.match(/\d{4,}\s+([؀-ۿa-zA-Z\s]{5,65}?)\s+(\d{1,2}:\d{2})/);
           if (inlineMatch) {
             const cand = cleanCandidateName(inlineMatch[1]);
             if (cand) {
@@ -1307,13 +1346,16 @@
               Array.from(tr.querySelectorAll("th,td")).map((td) => td.textContent.trim()).filter(Boolean).join(" | ")
             );
           } else {
-            lines = text.split(/\r?\n/);
+            lines = text.split(/
+?
+/);
           }
         }
 
         const rawBox = document.getElementById("raw-text-input");
         if (rawBox && lines.length) {
-          rawBox.value = lines.join("\n");
+          rawBox.value = lines.join("
+");
         }
 
         await ingestLines(lines, fallbackDate, isExcel ? "excel" : isPdf ? "pdf" : "text");
@@ -1336,7 +1378,9 @@
         if (btnParseText && rawTextInput) {
           btnParseText.addEventListener("click", async () => {
             const fallbackDate = (targetDateEl && targetDateEl.value) || today;
-            await ingestLines((rawTextInput.value || "").split(/\r?\n/), fallbackDate, "paste");
+            await ingestLines((rawTextInput.value || "").split(/
+?
+/), fallbackDate, "paste");
           });
         }
 
