@@ -94,7 +94,7 @@
     .upload-box:hover, .upload-box.drag-over { border-color: var(--primary); background: #eff6ff; }
     .upload-box strong { color: var(--primary); font-size: 0.98rem; display: block; }
     .upload-box span { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
-    .file-input-overlay { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 2; }
+    .file-input-overlay { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
     .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; text-align: center; }
     .stat .num { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
@@ -206,6 +206,7 @@
       </div>
     </section>
 
+    <!-- 1. كشف الحضور مستقل + 2. كشف الغياب مستقل -->
     <section class="sheets-grid">
       <div class="card" id="present-sheet">
         <div class="section-title">
@@ -248,6 +249,7 @@
       </div>
     </section>
 
+    <!-- 3. كشف المتأخرين مستقل -->
     <section class="card" id="late-today-sheet">
       <div class="section-title">
         <span>كشف المتأخرين بتاريخ <span id="lbl-late-today-date">—</span></span>
@@ -269,6 +271,7 @@
       </div>
     </section>
 
+    <!-- 4. سجل المتأخرين أسبوعياً مستقل -->
     <section class="card" id="weekly-late-register">
       <div class="section-title">
         <span>سجل المتأخرين أسبوعياً (من <span id="lbl-week-start">—</span> إلى <span id="lbl-week-end">—</span>)</span>
@@ -301,53 +304,11 @@
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v15";
+      const LOCAL_KEY = "abs_late_247_clean_v12";
       const XLSX_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
       const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
-      const CORE_ROSTER_NAMES = [
-        "احمد محمد عبد الرحيم ابو عناب",
-        "مؤمن محمد توفيق عبد ربه",
-        "محمد سالم مصطفى العايد",
-        "احمد محمد هاشم محمد",
-        "ايسر نائل سعيد ياسين",
-        "غسان مهدى احمد احميدى",
-        "مشهور فهيم سليمان الصمادي",
-        "يوسف محمد ابراهيم خواجه",
-        "محمد عبد الفتاح طه خليل",
-        "خالد عبد الله محمد البشير",
-        "ثائر فريد احمد يحيى",
-        "محمد فريد خليل الفيومي",
-        "محمد خير محمد نذير احمد المصري",
-        "علاء الدين احمد صادق",
-        "حاتم محمد اسماعيل عودة",
-        "امجد نضال عزت ابو ليلى",
-        "ظاهر عطا الله محمود الخطيب",
-        "عزالدين ابراهيم محمد بكر",
-        "عيسى محمد احمد دار ابو عيسى",
-        "مالك عبد الله محسن النويري",
-        "بشار خلف مصطفى العايد",
-        "رباح احمد محمود الفضيلات",
-        "طارق يوسف سليمان المصالحه",
-        "علاء احمد حسين الدعامسه",
-        "محمد وليد محمد الجندي",
-        "مشعل يوسف موسى الشوابكه",
-        "يزيد محمود احمد الكعابنة",
-        "حذيفه محمد عبد الجواد الخطيب",
-        "ابراهيم سعيد محمد الراعي",
-        "معتز احمد محمد جانم",
-        "محمد عبد الرحمن هاشم رمزي",
-        "حسن جاسر صبحي ابو الريش",
-        "محمد احمد محمد الدعجه",
-        "علي خضر علي الزواهره",
-        "محمد قاسم محمد قصقص",
-        "ابراهيم سعدات خليل السعدى",
-        "امين اسامة امين حماد",
-        "بهاء الدين علي عبد الحميد ابو قطام",
-        "محمد عوض عبد القادر الخواجا",
-        "محمد خير محمد المصري"
-];
-
+      // dailyLatesByTeacher: { [teacherName]: { [dateStr]: { date, checkInTime, lateMinutes, workStartTime, graceMinutes } } }
       let db = {
         people: [],
         punches: [],
@@ -368,14 +329,14 @@
 
       function reverseArabicRuns(line) {
         const s = normalizePresentationForms(line);
-        return s.replace(/[؀-ۿݐ-ݿࢠ-ࣿ]+/g, (run) => {
+        return s.replace(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+/g, (run) => {
           return Array.from(run).reverse().join("");
         });
       }
 
       function norm(s) {
         return normalizePresentationForms(s)
-          .replace(/[ً-ٰٟ]/g, "")
+          .replace(/[\u064B-\u065F\u0670]/g, "")
           .replace(/عبد\s+/g, "عبد")
           .replace(/\s+/g, " ")
           .replace(/[أإآ]/g, "ا")
@@ -401,7 +362,8 @@
             dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
           }
         }
-        return 1 - dp[m][n] / Math.max(m, n);
+        const dist = dp[m][n];
+        return 1 - dist / Math.max(m, n);
       }
 
       function tokenOverlapScore(a, b) {
@@ -442,17 +404,7 @@
         return Math.min(1, lev * 0.42 + tok * 0.58 + prefixBonus);
       }
 
-      function ensureCorePeopleInDb() {
-        for (const coreName of CORE_ROSTER_NAMES) {
-          const exists = db.people.some((p) => norm(p && p.name) === norm(coreName));
-          if (!exists) {
-            db.people.push({ name: coreName });
-          }
-        }
-      }
-
       function rebuildRosterFromDoc(docData) {
-        ensureCorePeopleInDb();
         const namesSet = new Map();
         const addCandidate = (val) => {
           if (typeof val !== "string") return;
@@ -463,7 +415,6 @@
           }
         };
 
-        CORE_ROSTER_NAMES.forEach((c) => addCandidate(c));
         if (Array.isArray(db.people)) {
           db.people.forEach((p) => addCandidate(p && p.name ? p.name : ""));
         }
@@ -478,8 +429,11 @@
           const sched = docData.schedule || docData.timetable || docData.table;
           if (sched && typeof sched === "object") {
             for (const [k, v] of Object.entries(sched)) {
-              if (Array.isArray(v)) addCandidate(k);
-              else if (v && typeof v === "object") addCandidate(v.teacher || v.name || k);
+              if (Array.isArray(v)) {
+                addCandidate(k);
+              } else if (v && typeof v === "object") {
+                addCandidate(v.teacher || v.name || k);
+              }
             }
           }
         }
@@ -520,7 +474,7 @@
         return { canonical: cleaned, raw: cleaned, score: bestScore, matchedFromRoster: false };
       }
 
-      function setStatus(msg, isError) {
+      function setStatus(msg, isError = false) {
         const el = document.getElementById("pdf-status");
         if (!el) return;
         el.textContent = msg;
@@ -548,7 +502,7 @@
         return d.toISOString().slice(0, 10);
       }
 
-      function normalizeTime24(hh, mm, period) {
+      function normalizeTime24(hh, mm, period = "") {
         let h = parseInt(hh, 10);
         const m = parseInt(mm, 10);
         if (isNaN(h) || isNaN(m) || m < 0 || m > 59) return "";
@@ -589,9 +543,9 @@
 
       function parseDate(str, fallback) {
         const s = String(str || "");
-        const iso = s.match(/(\d{4})[- /](\d{1,2})[- /](\d{1,2})/);
+        const iso = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
         if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
-        const dmy = s.match(/(\d{1,2})[- /](\d{1,2})[- /](\d{4})/);
+        const dmy = s.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
         if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
         return fallback;
       }
@@ -600,7 +554,7 @@
         for (const line of lines) {
           const txt = String(line || "");
           if (/وقت الاعداد|وقت الإعداد/i.test(txt)) continue;
-          const m = txt.match(/(?:التاريخ|من)\s*[:：]?\s*(\d{4}[- /]\d{1,2}[- /]\d{1,2}|\d{1,2}[- /]\d{1,2}[- /]\d{4})/i);
+          const m = txt.match(/(?:التاريخ|من)\s*[:：]?\s*(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})/i);
           if (m) return parseDate(m[1], fallback);
         }
         for (const line of lines) {
@@ -612,15 +566,19 @@
         return fallback;
       }
 
+      // Extracts the entry/check-in punch time from a row/line
       function extractEntryTime(line) {
         const s = normalizePresentationForms(line);
+
+        // 1. Explicit entry/check-in markers if present
         const labeledEntry = s.match(/(?:دخول|حضور|بصمة\s*الدخول|وقت\s*الدخول|entry|in|check[\s_-]*in)\s*[:：|-]?\s*(\d{1,2}:\d{2}(?::\d{2})?)(?:\s*(am|pm|ص|م|صباحا|مساء))?/i);
         if (labeledEntry) {
           const formatted = normalizeTime24(labeledEntry[1].split(":")[0], labeledEntry[1].split(":")[1], labeledEntry[2] || "");
           if (formatted) return formatted;
         }
 
-        const matches = Array.from(s.matchAll(/(\d{1,2}):(\d{2})(?::\d{2})?(?:\s*(am|pm|ص|م|صباحا|مساء))?/gi));
+        // 2. Collect all valid HH:MM times in the line (excluding HH:MM:SS seconds or pure date/duration)
+        const matches = Array.from(s.matchAll(/\b(\d{1,2}):(\d{2})(?::\d{2})?\b(?:\s*(am|pm|ص|م|صباحا|مساء))?/gi));
         const validTimes = [];
         for (const m of matches) {
           const t = normalizeTime24(m[1], m[2], m[3] || "");
@@ -631,6 +589,7 @@
         }
         if (!validTimes.length) return "";
 
+        // 3. Morning / earliest entry punch (04:00 - 13:59 prioritized if multiple punches exist on same line)
         const morningTimes = validTimes.filter((x) => x.mins !== null && x.mins >= 240 && x.mins <= 839);
         if (morningTimes.length) {
           morningTimes.sort((a, b) => a.mins - b.mins);
@@ -643,11 +602,11 @@
 
       function cleanCandidateName(text) {
         const cleaned = normalizePresentationForms(text)
-          .replace(/\d{4}[- /]\d{1,2}[- /]\d{1,2}/g, " ")
-          .replace(/\d{1,2}[- /]\d{1,2}[- /]\d{4}/g, " ")
-          .replace(/\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:am|pm|ص|م|صباحا|مساء))?/gi, " ")
-          .replace(/\d+/g, " ")
-          .replace(/[^؀-ۿa-zA-Z\s]/g, " ")
+          .replace(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/g, " ")
+          .replace(/\d{1,2}[-/]\d{1,2}[-/]\d{4}/g, " ")
+          .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b(?:\s*(?:am|pm|ص|م|صباحا|مساء))?/gi, " ")
+          .replace(/\b\d+\b/g, " ")
+          .replace(/[^\u0600-\u06FFa-zA-Z\s]/g, " ")
           .replace(/\s+/g, " ")
           .trim();
 
@@ -693,7 +652,9 @@
 
       async function extractExcelLines(file) {
         const ok = await tryLoadScript(() => Boolean(window.XLSX && window.XLSX.read), XLSX_CDN_URL, "data-xlsx-fallback");
-        if (!ok) throw new Error("تعذر تحميل مكتبة قراءة ملفات الإكسل (SheetJS).");
+        if (!ok) {
+          throw new Error("تعذر تحميل مكتبة قراءة ملفات الإكسل (SheetJS).");
+        }
         const buf = await file.arrayBuffer();
         const wb = window.XLSX.read(new Uint8Array(buf), { type: "array", cellDates: false });
         const lines = [];
@@ -709,9 +670,13 @@
               if (cell === null || cell === undefined || cell === "") continue;
               const tVal = formatExcelTimeValue(cell);
               const dVal = formatExcelDateValue(cell);
-              if (tVal && typeof cell === "number" && cell < 1) parts.push(tVal);
-              else if (dVal && typeof cell === "number" && cell > 25000) parts.push(dVal);
-              else parts.push(normalizePresentationForms(String(cell)).trim());
+              if (tVal && typeof cell === "number" && cell < 1) {
+                parts.push(tVal);
+              } else if (dVal && typeof cell === "number" && cell > 25000) {
+                parts.push(dVal);
+              } else {
+                parts.push(normalizePresentationForms(String(cell)).trim());
+              }
             }
             const line = parts.filter(Boolean).join(" | ").replace(/\s+/g, " ").trim();
             if (line) lines.push(line);
@@ -724,23 +689,22 @@
         const bytes = new Uint8Array(arrayBuffer);
         const rawStr = new TextDecoder("latin1").decode(bytes);
         const lines = [];
-        const literalMatches = rawStr.matchAll(/\(([^()\]*(?:\.[^()\]*)*)\)/g);
+        const literalMatches = rawStr.matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g);
         const chunks = [];
         for (const m of literalMatches) {
           const decoded = m[1]
-            .replace(/\n/g, " ")
-            .replace(/\r/g, " ")
-            .replace(/\\(/g, "(")
-            .replace(/\\)/g, ")")
+            .replace(/\\n/g, " ")
+            .replace(/\\r/g, " ")
+            .replace(/\\\(/g, "(")
+            .replace(/\\\)/g, ")")
             .trim();
           if (decoded) chunks.push(decoded);
         }
         if (chunks.length) lines.push(chunks.join(" "));
         try {
           const utf16 = new TextDecoder("utf-16be").decode(bytes);
-          const arMatches = utf16.match(/[؀-ۿ0-9:\s/.-]{5,}/g);
-          if (arMatches && arMatches.length) lines.push(arMatches.join("
-"));
+          const arMatches = utf16.match(/[\u0600-\u06FF0-9:\s/.-]{5,}/g);
+          if (arMatches && arMatches.length) lines.push(arMatches.join("\n"));
         } catch (e) {}
         return lines;
       }
@@ -798,7 +762,10 @@
           }
         }
 
-        if (!allLines.length) allLines.push(...extractRawPdfStringsFallback(buf));
+        if (!allLines.length) {
+          allLines.push(...extractRawPdfStringsFallback(buf));
+        }
+
         return allLines;
       }
 
@@ -814,7 +781,7 @@
           const checkInTime = extractEntryTime(cleanLine);
           const isAbsentLine = /غائب|غياب/i.test(cleanLine) && !checkInTime;
 
-          const inlineMatch = cleanLine.match(/\d{4,}\s+([؀-ۿa-zA-Z\s]{5,65}?)\s+(\d{1,2}:\d{2})/);
+          const inlineMatch = cleanLine.match(/\b\d{4,}\s+([\u0600-\u06FFa-zA-Z\s]{5,65}?)\s+(\d{1,2}:\d{2})\b/);
           if (inlineMatch) {
             const cand = cleanCandidateName(inlineMatch[1]);
             if (cand) {
@@ -853,7 +820,6 @@
       }
 
       function ensurePerson(rawName) {
-        ensureCorePeopleInDb();
         const resolved = resolveClosestRosterName(rawName);
         const finalName = (resolved.canonical || rawName || "").trim();
         if (!finalName) return { name: null, resolved };
@@ -877,8 +843,8 @@
         }
       }
 
+      // Computes and stores daily check-in lates per teacher & date, then aggregates weekly lates
       function computeAndStoreLates() {
-        ensureCorePeopleInDb();
         const startEl = document.getElementById("work-start");
         const graceEl = document.getElementById("grace-min");
         const weekEl = document.getElementById("week-start");
@@ -890,8 +856,11 @@
         const wStartDate = weekStart ? new Date(weekStart + "T00:00:00") : null;
         const wEndDate = wStartDate ? new Date(wStartDate.getTime() + 6 * 86400000) : null;
 
-        if (!db.dailyLates || typeof db.dailyLates !== "object") db.dailyLates = {};
+        if (!db.dailyLates || typeof db.dailyLates !== "object") {
+          db.dailyLates = {};
+        }
 
+        // Earliest check-in punch per teacher per day across all stored punches
         const earliestCheckInByTeacherDay = new Map();
         for (const p of db.punches) {
           const tStr = p.checkInTime || p.time;
@@ -909,9 +878,12 @@
           }
         }
 
+        // Calculate daily late minutes for each teacher & date and save in db.dailyLates
         for (const entry of earliestCheckInByTeacherDay.values()) {
           const teacher = entry.teacherName;
-          if (!db.dailyLates[teacher] || typeof db.dailyLates[teacher] !== "object") db.dailyLates[teacher] = {};
+          if (!db.dailyLates[teacher] || typeof db.dailyLates[teacher] !== "object") {
+            db.dailyLates[teacher] = {};
+          }
           const diff = startMin !== null ? entry.mins - (startMin + grace) : 0;
           if (diff > 0) {
             db.dailyLates[teacher][entry.date] = {
@@ -926,6 +898,7 @@
           }
         }
 
+        // Build weekly late list per teacher for the selected week (Sunday..Saturday)
         const weeklyLatesObj = {};
         db.people.forEach((p) => { weeklyLatesObj[p.name] = []; });
 
@@ -938,7 +911,11 @@
               const d = new Date(dateStr + "T00:00:00");
               if (isNaN(d.getTime()) || d < wStartDate || d > wEndDate) continue;
             }
-            list.push({ date: dateStr, time: rec.checkInTime, mins: Number(rec.lateMinutes) });
+            list.push({
+              date: dateStr,
+              time: rec.checkInTime,
+              mins: Number(rec.lateMinutes)
+            });
           }
           list.sort((a, b) => a.date.localeCompare(b.date));
           weeklyLatesObj[teacherName] = list;
@@ -958,7 +935,11 @@
           const m = parseMinutes(tStr);
           const prevM = prev ? parseMinutes(prev.checkInTime) : null;
           if (!prev || (m !== null && (prevM === null || m < prevM))) {
-            map.set(key, { name: p.person, sourceName: p.sourceName || "", checkInTime: tStr });
+            map.set(key, {
+              name: p.person,
+              sourceName: p.sourceName || "",
+              checkInTime: tStr
+            });
           }
         }
         return Array.from(map.values());
@@ -994,10 +975,7 @@
       function loadCache() {
         try {
           const raw = localStorage.getItem(LOCAL_KEY);
-          if (!raw) {
-            ensureCorePeopleInDb();
-            return;
-          }
+          if (!raw) return;
           const parsed = JSON.parse(raw);
           const p = parsed.db || parsed;
           db = {
@@ -1010,9 +988,7 @@
           if (Array.isArray(parsed.rosterNames)) rosterNames = parsed.rosterNames;
           if (parsed.matchedAliases && typeof parsed.matchedAliases === "object") matchedAliases = parsed.matchedAliases;
           rebuildRosterFromDoc(null);
-        } catch (e) {
-          ensureCorePeopleInDb();
-        }
+        } catch (e) {}
       }
 
       async function pushToMongo() {
@@ -1073,8 +1049,6 @@
             setConnectionBadge(true, "MongoDB 24/7 متصل");
           }
         } catch (e) {
-          ensureCorePeopleInDb();
-          render();
           setConnectionBadge(false, "محاولة اتصال بـ MongoDB...");
         } finally {
           isSyncing = false;
@@ -1160,6 +1134,7 @@
         if (cntAbsent) cntAbsent.textContent = absentList.length;
         if (cntLateToday) cntLateToday.textContent = lateTodayList.length;
 
+        // 1. كشف الحضور مستقل
         const presentBody = document.getElementById("present-body");
         if (presentBody) {
           presentBody.innerHTML = presentList.length
@@ -1173,6 +1148,7 @@
             : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا يوجد حضور مسجل في هذا التاريخ</td></tr>`;
         }
 
+        // 2. كشف الغياب مستقل
         const absentBody = document.getElementById("absent-body");
         if (absentBody) {
           absentBody.innerHTML = absentList.length
@@ -1186,6 +1162,7 @@
             : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا يوجد غياب مسجل في هذا التاريخ</td></tr>`;
         }
 
+        // 3. كشف المتأخرين مستقل
         const lateTodayBody = document.getElementById("late-today-body");
         if (lateTodayBody) {
           lateTodayBody.innerHTML = lateTodayList.length
@@ -1200,6 +1177,7 @@
             : `<tr><td colspan="5" style="text-align:center;color:var(--muted);">لا يوجد متأخرون في التاريخ المحدد</td></tr>`;
         }
 
+        // 4. سجل المتأخرين أسبوعياً مستقل
         const searchEl = document.getElementById("search-box");
         const q = norm(searchEl ? searchEl.value : "");
         const filteredWeekly = weeklyLateRows.filter(
@@ -1256,7 +1234,9 @@
         for (const r of records) {
           const { name: personName, resolved } = ensurePerson(r.name);
           if (!personName) continue;
-          if (resolved && resolved.matchedFromRoster && norm(resolved.raw) !== norm(personName)) fuzzyMatchedCount += 1;
+          if (resolved && resolved.matchedFromRoster && norm(resolved.raw) !== norm(personName)) {
+            fuzzyMatchedCount += 1;
+          }
           datesInFile.add(r.date);
           if (r.explicitAbsent || !r.checkInTime) {
             addAbsence(personName, r.date);
@@ -1313,15 +1293,14 @@
               Array.from(tr.querySelectorAll("th,td")).map((td) => td.textContent.trim()).filter(Boolean).join(" | ")
             );
           } else {
-            lines = text.split(/
-?
-/);
+            lines = text.split(/\r?\n/);
           }
         }
 
         const rawBox = document.getElementById("raw-text-input");
-        if (rawBox && lines.length) rawBox.value = lines.join("
-");
+        if (rawBox && lines.length) {
+          rawBox.value = lines.join("\n");
+        }
 
         await ingestLines(lines, fallbackDate, isExcel ? "excel" : isPdf ? "pdf" : "text");
       }
@@ -1343,20 +1322,12 @@
         if (btnParseText && rawTextInput) {
           btnParseText.addEventListener("click", async () => {
             const fallbackDate = (targetDateEl && targetDateEl.value) || today;
-            await ingestLines((rawTextInput.value || "").split(/
-?
-/), fallbackDate, "paste");
+            await ingestLines((rawTextInput.value || "").split(/\r?\n/), fallbackDate, "paste");
           });
         }
 
         if (uploadBox && pdfInput) {
-          uploadBox.addEventListener("click", (ev) => {
-            if (ev.target !== pdfInput) pdfInput.click();
-          });
-          pdfInput.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            setStatus("بانتظار اختيار الملف...");
-          });
+          pdfInput.addEventListener("click", () => setStatus("بانتظار اختيار الملف..."));
           uploadBox.addEventListener("dragenter", (ev) => { ev.preventDefault(); uploadBox.classList.add("drag-over"); });
           uploadBox.addEventListener("dragover", (ev) => { ev.preventDefault(); uploadBox.classList.add("drag-over"); });
           uploadBox.addEventListener("dragleave", (ev) => { if (!uploadBox.contains(ev.relatedTarget)) uploadBox.classList.remove("drag-over"); });
