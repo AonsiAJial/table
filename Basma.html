@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>متابعة الغياب والتأخيرات وكشف البصمة — مدرسة محمد الأنسي الأساسية الثانية للبنين</title>
+  <title>الغياب والتأخيرات — مدرسة محمد الأنسي الأساسية الثانية للبنين</title>
   <style>
     :root {
       --bg: #f1f5f9;
       --surface: #ffffff;
       --surface-alt: #f8fafc;
       --primary: #1e3a8a;
-      --primary-dark: #172554;
       --accent: #0f766e;
       --danger: #b91c1c;
       --danger-bg: #fef2f2;
@@ -19,10 +18,9 @@
       --ok: #15803d;
       --ok-bg: #f0fdf4;
       --text: #0f172a;
-      --muted: #475569;
+      --muted: #64748b;
       --border: #cbd5e1;
-      --radius: 14px;
-      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -31,56 +29,124 @@
       font-family: "Segoe UI", Tahoma, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
-      line-height: 1.55;
+      padding: 14px;
+      line-height: 1.5;
     }
 
-    .container {
-      max-width: 1380px;
+    .app {
+      max-width: 1240px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-    }
-
-    .header {
-      background: linear-gradient(135deg, #1e3a8a 0%, #0f766e 100%);
-      color: #fff;
-      border-radius: var(--radius);
-      padding: 18px 22px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
       gap: 12px;
     }
 
-    .header h1 { font-size: 1.25rem; font-weight: 800; }
-    .header p { font-size: 0.85rem; opacity: 0.92; margin-top: 2px; }
+    .top-bar {
+      background: var(--primary);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
 
-    .badge {
-      padding: 6px 12px;
+    .top-bar h1 { font-size: 1.15rem; font-weight: 800; }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.35);
     }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+    }
+
+    .dot.offline { background: #f87171; }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
-      box-shadow: var(--shadow);
+      padding: 14px;
     }
 
-    .card-title {
-      font-size: 1rem;
+    .controls-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    input, select {
+      font-family: inherit;
+      font-size: 0.85rem;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .upload-box {
+      border: 2px dashed #94a3b8;
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .upload-box:hover { border-color: var(--primary); background: #eff6ff; }
+    .upload-box strong { color: var(--primary); font-size: 0.92rem; }
+    .upload-box span { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .stat .num { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
+    .stat .lbl { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+
+    .section-title {
+      font-size: 0.95rem;
       font-weight: 800;
       color: var(--primary);
-      margin-bottom: 12px;
+      margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -88,343 +154,142 @@
       gap: 8px;
     }
 
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 12px;
-    }
-
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 10px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .field label {
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--muted);
-    }
-
-    input, select, textarea {
-      font-family: inherit;
-      font-size: 0.86rem;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #fff;
-      color: var(--text);
-    }
-
-    .btn {
-      font-family: inherit;
-      font-size: 0.84rem;
-      font-weight: 700;
-      padding: 8px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: 0.15s ease;
-    }
-
-    .btn:hover { background: #e2e8f0; }
-    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
-
-    .kpi-box {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      text-align: center;
-    }
-
-    .kpi-val { font-size: 1.45rem; font-weight: 800; color: var(--primary); }
-    .kpi-lbl { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
-
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 9px;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       background: #fff;
     }
 
     th, td {
+      padding: 8px 10px;
       border-bottom: 1px solid #e2e8f0;
-      padding: 9px 10px;
       text-align: right;
     }
 
     th {
-      background: #eff6ff;
+      background: #f1f5f9;
       color: var(--primary);
       font-weight: 800;
-      position: sticky;
-      top: 0;
     }
 
-    tr:hover td { background: #f8fafc; }
-
-    .pill-absent {
+    .badge-abs {
       background: var(--danger-bg);
       color: var(--danger);
-      border: 1px solid #fecaca;
       padding: 2px 8px;
       border-radius: 999px;
+      font-size: 0.75rem;
       font-weight: 700;
-      font-size: 0.76rem;
       display: inline-block;
     }
 
-    .pill-late {
+    .badge-late {
       background: var(--warn-bg);
       color: var(--warn);
-      border: 1px solid #fde68a;
       padding: 2px 8px;
       border-radius: 999px;
+      font-size: 0.75rem;
       font-weight: 700;
-      font-size: 0.76rem;
       display: inline-block;
     }
 
-    .pill-ok {
+    .badge-ok {
       background: var(--ok-bg);
       color: var(--ok);
-      border: 1px solid #bbf7d0;
       padding: 2px 8px;
       border-radius: 999px;
+      font-size: 0.75rem;
       font-weight: 700;
-      font-size: 0.76rem;
       display: inline-block;
     }
 
-    .pill-role {
-      background: #e0e7ff;
-      color: #1e40af;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-weight: 700;
+    .mini-btn {
+      font-family: inherit;
       font-size: 0.74rem;
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 18px;
-      left: 18px;
-      background: #0f172a;
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-size: 0.84rem;
       font-weight: 700;
-      opacity: 0;
-      transform: translateY(10px);
-      transition: 0.2s ease;
-      pointer-events: none;
-      z-index: 99;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid #fecaca;
+      background: var(--danger-bg);
+      color: var(--danger);
+      cursor: pointer;
     }
 
-    .toast.show { opacity: 1; transform: translateY(0); }
-
-    @media print {
-      .no-print { display: none !important; }
-      body { background: #fff; padding: 0; }
-      .card { box-shadow: none; border: 1px solid #cbd5e1; }
+    .status-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header class="header">
-      <div>
-        <h1>نظام متابعة الغياب والتأخيرات من كشف البصمة</h1>
-        <p>تحديد الغائبين عند رفع كشف البصمة، حفظ أيام الغياب على MongoDB، وحساب التأخيرات الأسبوعية حسب وقت بدء الدوام</p>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <span id="mongo-status" class="badge">⏳ جارٍ التهيئة...</span>
-        <button class="btn no-print" onclick="window.print()">🖨️ طباعة التقرير</button>
+  <div class="app">
+    <header class="top-bar">
+      <h1>استخراج الغياب والتأخيرات من كشف البصمة</h1>
+      <div class="live-pill">
+        <span id="live-dot" class="dot"></span>
+        <span id="live-text">MongoDB 24/7 متصل</span>
       </div>
     </header>
 
-    <!-- إعدادات الدوام وقاعدة MongoDB والفئة المستهدفة -->
-    <section class="card no-print">
-      <div class="card-title">
-        <span>⚙️ إعدادات بدء الدوام والاتصال بقاعدة MongoDB</span>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-accent" onclick="pullAttendanceFromMongo(false)">🔄 جلب السجل من MongoDB</button>
-          <button class="btn btn-primary" onclick="saveAttendanceToMongo(true)">💾 حفظ السجل في MongoDB</button>
-        </div>
-      </div>
-
-      <div class="grid-4">
+    <!-- شريط الإعدادات ورفع PDF -->
+    <section class="card">
+      <div class="controls-row">
         <div class="field">
-          <label>وقت بدء الدوام المحدد (HH:MM)</label>
-          <input type="time" id="work-start-time" value="07:45" onchange="recalculateAll()" />
+          <label>وقت بدء الدوام</label>
+          <input type="time" id="work-start" value="07:45" />
         </div>
         <div class="field">
-          <label>فترة السماح قبل احتساب التأخير (دقائق)</label>
-          <input type="number" id="grace-minutes" value="0" min="0" max="120" onchange="recalculateAll()" />
+          <label>سماحية التأخير (دقائق)</label>
+          <input type="number" id="grace-min" value="0" min="0" max="120" />
         </div>
         <div class="field">
-          <label>تاريخ اليوم المحدد لكشف البصمة</label>
-          <input type="date" id="attendance-date" onchange="recalculateAll()" />
+          <label>تاريخ كشف البصمة</label>
+          <input type="date" id="target-date" />
         </div>
         <div class="field">
-          <label>نطاق الكادر المشمول بالمتابعة</label>
-          <select id="staff-scope" onchange="recalculateAll()">
-            <option value="all">جميع الكادر (39 — معلمون وإداريون)</option>
-            <option value="teachers">المعلمون فقط (35 معلماً)</option>
+          <label>بداية الأسبوع (الأحد)</label>
+          <input type="date" id="week-start" />
+        </div>
+        <div class="field">
+          <label>الكادر</label>
+          <select id="staff-filter">
+            <option value="all">الجميع (39)</option>
+            <option value="معلم">المعلمون فقط (35)</option>
           </select>
         </div>
       </div>
 
-      <div class="grid-3" style="margin-top:10px;">
-        <div class="field">
-          <label>نقطة اتصال MongoDB (Endpoint)</label>
-          <input type="text" id="mongo-endpoint" value="https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027" />
-        </div>
-        <div class="field">
-          <label>تصفية التأخيرات حسب الأسبوع (بداية الأسبوع - الأحد)</label>
-          <input type="date" id="week-start-date" onchange="recalculateAll()" />
-        </div>
-        <div class="field" style="justify-content:flex-end;">
-          <button class="btn" onclick="resetCurrentDayPunches()">🧹 مسح بصمات التاريخ المحدد فقط</button>
-        </div>
+      <div class="upload-box" style="margin-top:12px;" onclick="document.getElementById('pdf-input').click()">
+        <input type="file" id="pdf-input" accept=".pdf,application/pdf" style="display:none" />
+        <strong>📄 اضغط هنا لرفع ملف كشف البصمة (PDF)</strong>
+        <span>يتم قراءة الملف وتحديد الغائبين وحساب التأخيرات وحفظها تلقائياً على MongoDB فوراً</span>
+      </div>
+      <div id="pdf-status" class="status-note"></div>
+    </section>
+
+    <!-- ملخص سريع -->
+    <section class="stats">
+      <div class="stat">
+        <div class="num" id="s-absent-today">0</div>
+        <div class="lbl">غائبون اليوم</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="s-total-abs-days" style="color:var(--danger)">0</div>
+        <div class="lbl">إجمالي أيام الغياب المحفوظة</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="s-week-lates" style="color:var(--warn)">0</div>
+        <div class="lbl">تأخيرات الأسبوع</div>
       </div>
     </section>
 
-    <!-- رفع كشف البصمة وتحديد الغائبين -->
-    <section class="card no-print">
-      <div class="card-title">📥 رفع كشف البصمة (CSV / TSV / TXT / HTML / XLS / JSON أو لصق مباشر)</div>
-      <div class="grid-3">
-        <div class="field">
-          <label>اختر ملف كشف البصمة</label>
-          <input type="file" id="fingerprint-file" accept=".csv,.tsv,.txt,.json,.html,.htm,.xls,.xlsx" onchange="handleFingerprintFile(event)" />
-        </div>
-        <div class="field">
-          <label>أو الصق بيانات كشف البصمة (الاسم أو الرقم الوطني/الوزاري، التاريخ، وقت البصمة)</label>
-          <textarea id="fingerprint-paste" rows="2" placeholder="مثال:&#10;احمد محمد عبد الرحيم ابو عناب, 2026-12-13, 07:53&#10;9991047583, 2026-12-13, 07:41"></textarea>
-        </div>
-        <div class="field" style="justify-content:flex-end;">
-          <button class="btn btn-primary" onclick="processPastedFingerprint()">🔍 تحليل كشف البصمة وتحديد الغائبين</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- بطاقات الملخص -->
-    <section class="grid-4">
-      <div class="kpi-box">
-        <div class="kpi-val" id="kpi-total-teachers">39</div>
-        <div class="kpi-lbl">إجمالي الكادر المشمول</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-val" id="kpi-absent-today" style="color:var(--danger);">0</div>
-        <div class="kpi-lbl">الغائبون في التاريخ المحدد</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-val" id="kpi-total-absence-days" style="color:var(--accent);">0</div>
-        <div class="kpi-lbl">إجمالي أيام الغياب المحفوظة</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-val" id="kpi-total-lates" style="color:var(--warn);">0</div>
-        <div class="kpi-lbl">إجمالي التأخيرات خلال الأسبوع</div>
-      </div>
-    </section>
-
-    <!-- جدول المعلمين الغائبين للتاريخ المحدد -->
+    <!-- جدول الغائبين في التاريخ المحدد -->
     <section class="card">
-      <div class="card-title">
-        <span>🚫 الغائبون في التاريخ المحدد (<span id="selected-date-label">—</span>)</span>
-        <button class="btn btn-primary no-print" onclick="recordAbsentTeachersToMongo()">➕ اعتماد غياب جميع الغائبين وحفظه في MongoDB</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>الاسم الكامل</th>
-              <th>نوع المستخدم</th>
-              <th>التخصص الأكاديمي</th>
-              <th>الرقم الوزاري</th>
-              <th>الحالة</th>
-              <th class="no-print">إجراء</th>
-            </tr>
-          </thead>
-          <tbody id="absent-today-tbody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- جدول سجل أيام الغياب المحفوظة وعدد التأخيرات خلال الأسبوع -->
-    <section class="card">
-      <div class="card-title">
-        <span>📊 سجل أيام الغياب المحفوظ وعدد التأخيرات الأسبوعية لكل معلم</span>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input type="text" id="search-teacher" placeholder="بحث بالاسم أو التخصص أو الرقم..." oninput="renderSummaryTable()" style="min-width:240px;" />
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>الاسم الكامل</th>
-              <th>نوع المستخدم / التخصص</th>
-              <th>عدد أيام الغياب (المحفوظة)</th>
-              <th>تواريخ الغياب المحفوظة</th>
-              <th>عدد التأخيرات (خلال الأسبوع)</th>
-              <th>تفاصيل التأخيرات</th>
-            </tr>
-          </thead>
-          <tbody id="summary-tbody"></tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-
-  <div id="toast" class="toast"></div>
-
-  <script>
-    // البيانات المستخرجة من كشف المعلمين المرفق (39 اسماً كاملاً)
-    const STAFF_ROSTER = [
-      { nationalId: "9921028013", name: "احمد محمد عبد الرحيم ابو عناب", role: "معلم", phone: "962791312394", ministryId: "195360", spec: "اجتماعيات" },
-      { nationalId: "9991047583", name: "مؤمن محمد توفيق عبد ربه", role: "معلم", phone: "962787826333", ministryId: "220551", spec: "اجتماعيات" },
-      { nationalId: "9971039379", name: "محمد سالم مصطفى العايد", role: "معلم", phone: "962797770471", ministryId: "214053", spec: "اجتماعيات" },
-      { nationalId: "9941000442", name: "احمد محمد هاشم محمد", role: "معلم", phone: "962780857040", ministryId: "202276", spec: "انجليزي" },
-      { nationalId: "9941027059", name: "ايسر نائل سعيد ياسين", role: "معلم", phone: "962796831365", ministryId: "202316", spec: "انجليزي" },
-      { nationalId: "9881011900", name: "غسان مهدى احمد احميدى", role: "معلم", phone: "962782864726", ministryId: "188621", spec: "انجليزي" },
-      { nationalId: "9881035225", name: "مشهور فهيم سليمان الصمادي", role: "معلم", phone: "962786460715", ministryId: "202313", spec: "انجليزي" },
-      { nationalId: "9941071197", name: "يوسف محمد ابراهيم خواجه", role: "معلم", phone: "962786910203", ministryId: "217510", spec: "انجليزي" },
-      { nationalId: "9791038523", name: "محمد عبد الفتاح طه خليل", role: "معلم", phone: "962786908596", ministryId: "158461", spec: "حاسوب" },
-      { nationalId: "9941004761", name: "خالد عبد الله محمد البشير", role: "معلم", phone: "962785995001", ministryId: "202260", spec: "دين" },
-      { nationalId: "9941019649", name: "ثائر فريد احمد يحيى", role: "معلم", phone: "962797616838", ministryId: "196057", spec: "دين" },
-      { nationalId: "9821014711", name: "محمد فريد خليل الفيومي", role: "معلم", phone: "962780115133", ministryId: "176633", spec: "دين ( لجان )" },
-      { nationalId: "9971067457", name: "محمد خير محمد نذير احمد المصري", role: "معلم", phone: "962785955839", ministryId: "223758", spec: "دين + دبلوم عالي" },
-      { nationalId: "9941000649", name: "علاء الدين احمد صادق", role: "معلم", phone: "962775717538", ministryId: "218921", spec: "رياضة" },
-      { nationalId: "9711013665", name: "حاتم محمد اسماعيل عودة", role: "معلم", phone: "962799377409", ministryId: "195571", spec: "رياضه" },
-      { nationalId: "9941016756", name: "امجد نضال عزت ابو ليلى", role: "معلم", phone: "962788181587", ministryId: "202268", spec: "رياضيات" },
-      { nationalId: "9951015059", name: "ظاهر عطا الله محمود الخطيب", role: "معلم", phone: "962779896158", ministryId: "202263", spec: "رياضيات" },
-      { nationalId: "9901033363", name: "عزالدين ابراهيم محمد بكر", role: "معلم", phone: "962785140407", ministryId: "203147", spec: "رياضيات" },
-      { nationalId: "9931029836", name: "عيسى محمد احمد دار ابو عيسى", role: "معلم", phone: "962781312906", ministryId: "199482", spec: "رياضيات" },
-      { nationalId: "9851000789", name: "مالك عبد الله محسن النويري", role: "معلم", phone: "962782536850", ministryId: "161924", spec: "رياضيات" },
-      { nationalId: "9941028754", name: "بشار خلف مصطفى العايد", role: "معلم", phone: "962788188662", ministryId: "208687", spec: "عربي" },
-      { nationalId: "9841020777", name: "رباح احمد محمود الفضيلات", role: "معلم", phone: "962782962563", ministryId: "1
+      <div class
