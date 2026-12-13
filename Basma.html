@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الغياب والتأخيرات — مدرسة محمد الأنسي الأساسية الثانية للبنين</title>
+  <title>كشف الحضور والغياب والتأخيرات</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -25,11 +25,13 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      font-family: "Noto Sans Arabic", "Tahoma", "Segoe UI", Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
       padding: 14px;
-      line-height: 1.5;
+      line-height: 1.6;
+      direction: rtl;
+      text-align: right;
     }
 
     .app {
@@ -95,14 +97,14 @@
     }
 
     .field label {
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       font-weight: 700;
       color: var(--muted);
     }
 
     input, select {
       font-family: inherit;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       padding: 7px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -121,8 +123,8 @@
     }
 
     .upload-box:hover { border-color: var(--primary); background: #eff6ff; }
-    .upload-box strong { color: var(--primary); font-size: 0.92rem; }
-    .upload-box span { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .upload-box strong { color: var(--primary); font-size: 0.94rem; }
+    .upload-box span { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
 
     .stats {
       display: grid;
@@ -139,10 +141,16 @@
     }
 
     .stat .num { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
-    .stat .lbl { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+    .stat .lbl { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+
+    .lists-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 12px;
+    }
 
     .section-title {
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       font-weight: 800;
       color: var(--primary);
       margin-bottom: 8px;
@@ -162,7 +170,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.83rem;
+      font-size: 0.84rem;
       background: #fff;
     }
 
@@ -221,7 +229,7 @@
     }
 
     .status-note {
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: var(--muted);
       margin-top: 6px;
     }
@@ -230,7 +238,7 @@
 <body>
   <div class="app">
     <header class="top-bar">
-      <h1>استخراج الغياب والتأخيرات من كشف البصمة</h1>
+      <h1>كشف الحضور والغياب والتأخيرات</h1>
       <div class="live-pill">
         <span id="live-dot" class="dot"></span>
         <span id="live-text">MongoDB 24/7 متصل</span>
@@ -255,27 +263,24 @@
           <label>بداية الأسبوع (الأحد)</label>
           <input type="date" id="week-start" />
         </div>
-        <div class="field">
-          <label>الكادر</label>
-          <select id="staff-filter">
-            <option value="all">الجميع (39)</option>
-            <option value="معلم">المعلمون فقط (35)</option>
-          </select>
-        </div>
       </div>
 
       <div id="upload-box" class="upload-box" style="margin-top:12px;">
         <input type="file" id="pdf-input" accept=".pdf,.csv,.tsv,.txt,.html,.htm,application/pdf" style="display:none" />
-        <strong>📄 اضغط هنا أو اسحب ملف كشف البصمة (PDF)</strong>
-        <span>يتم قراءة الملف وتحديد الغائبين وحساب التأخيرات وحفظها تلقائياً على MongoDB فوراً</span>
+        <strong>اضغط هنا أو اسحب ملف كشف البصمة (PDF)</strong>
+        <span>يُقرأ الملف تلقائياً لعرض الحضور والغياب بشكل منفصل وحساب التأخيرات وحفظها على MongoDB فوراً</span>
       </div>
       <div id="pdf-status" class="status-note"></div>
     </section>
 
     <section class="stats">
       <div class="stat">
-        <div class="num" id="s-absent-today">0</div>
-        <div class="lbl">غائبون اليوم</div>
+        <div class="num" id="s-present-today" style="color:var(--ok)">0</div>
+        <div class="lbl">الحضور في التاريخ المحدد</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="s-absent-today" style="color:var(--danger)">0</div>
+        <div class="lbl">الغياب في التاريخ المحدد</div>
       </div>
       <div class="stat">
         <div class="num" id="s-total-abs-days" style="color:var(--danger)">0</div>
@@ -287,38 +292,60 @@
       </div>
     </section>
 
-    <section class="card">
-      <div class="section-title">
-        <span>الغائبون بتاريخ <span id="lbl-date">—</span></span>
+    <!-- كشف الحضور والغياب بشكل منفصل -->
+    <section class="lists-grid">
+      <div class="card">
+        <div class="section-title">
+          <span>كشف الحضور بتاريخ <span id="lbl-present-date">—</span></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الاسم</th>
+                <th>وقت البصمة</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="present-body"></tbody>
+          </table>
+        </div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>الاسم الكامل</th>
-              <th>الصفة / التخصص</th>
-              <th>الحالة</th>
-            </tr>
-          </thead>
-          <tbody id="absent-body"></tbody>
-        </table>
+
+      <div class="card">
+        <div class="section-title">
+          <span>كشف الغياب بتاريخ <span id="lbl-absent-date">—</span></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الاسم</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="absent-body"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
+    <!-- سجل أيام الغياب والتأخيرات -->
     <section class="card">
       <div class="section-title">
         <span>سجل أيام الغياب والتأخيرات</span>
-        <input type="text" id="search-box" placeholder="ابحث باسم المعلم أو التخصص..." style="min-width:220px;" />
+        <input type="text" id="search-box" placeholder="ابحث بالاسم..." style="min-width:220px;" />
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>#</th>
-              <th>الاسم الكامل</th>
+              <th>الاسم</th>
               <th>أيام الغياب</th>
-              <th>تواريخ الغياب المحفوظة</th>
+              <th>تواريخ الغياب</th>
               <th>تأخيرات الأسبوع</th>
               <th>تفاصيل التأخيرات</th>
             </tr>
@@ -334,53 +361,12 @@
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_cache_v3";
+      const LOCAL_KEY = "abs_late_247_clean_v1";
       const PDFJS_MODULE_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.269/build/pdf.min.mjs";
       const PDFJS_WORKER_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.269/build/pdf.worker.min.mjs";
 
-      const STAFF = [
-    { nationalId: "9921028013", name: "Ø§Ø­Ù Ø¯ Ù Ø­Ù Ø¯ Ø¹Ø¨Ø¯ Ø§ÙØ±Ø­ÙÙ Ø§Ø¨Ù Ø¹ÙØ§Ø¨", role: "Ù Ø¹ÙÙ", ministryId: "195360", spec: "Ø§Ø¬ØªÙ Ø§Ø¹ÙØ§Øª" },
-    { nationalId: "9991047583", name: "Ù Ø¤Ù Ù Ù Ø­Ù Ø¯ ØªÙÙÙÙ Ø¹Ø¨Ø¯ Ø±Ø¨Ù", role: "Ù Ø¹ÙÙ", ministryId: "220551", spec: "Ø§Ø¬ØªÙ Ø§Ø¹ÙØ§Øª" },
-    { nationalId: "9971039379", name: "Ù Ø­Ù Ø¯ Ø³Ø§ÙÙ Ù ØµØ·ÙÙ Ø§ÙØ¹Ø§ÙØ¯", role: "Ù Ø¹ÙÙ", ministryId: "214053", spec: "Ø§Ø¬ØªÙ Ø§Ø¹ÙØ§Øª" },
-    { nationalId: "9941000442", name: "Ø§Ø­Ù Ø¯ Ù Ø­Ù Ø¯ ÙØ§Ø´Ù Ù Ø­Ù Ø¯", role: "Ù Ø¹ÙÙ", ministryId: "202276", spec: "Ø§ÙØ¬ÙÙØ²Ù" },
-    { nationalId: "9941027059", name: "Ø§ÙØ³Ø± ÙØ§Ø¦Ù Ø³Ø¹ÙØ¯ ÙØ§Ø³ÙÙ", role: "Ù Ø¹ÙÙ", ministryId: "202316", spec: "Ø§ÙØ¬ÙÙØ²Ù" },
-    { nationalId: "9881011900", name: "ØºØ³Ø§Ù Ù ÙØ¯Ù Ø§Ø­Ù Ø¯ Ø§Ø­Ù ÙØ¯Ù", role: "Ù Ø¹ÙÙ", ministryId: "188621", spec: "Ø§ÙØ¬ÙÙØ²Ù" },
-    { nationalId: "9881035225", name: "Ù Ø´ÙÙØ± ÙÙÙÙ Ø³ÙÙÙ Ø§Ù Ø§ÙØµÙ Ø§Ø¯Ù", role: "Ù Ø¹ÙÙ", ministryId: "202313", spec: "Ø§ÙØ¬ÙÙØ²Ù" },
-    { nationalId: "9941071197", name: "ÙÙØ³Ù Ù Ø­Ù Ø¯ Ø§Ø¨Ø±Ø§ÙÙÙ Ø®ÙØ§Ø¬Ù", role: "Ù Ø¹ÙÙ", ministryId: "217510", spec: "Ø§ÙØ¬ÙÙØ²Ù" },
-    { nationalId: "9791038523", name: "Ù Ø­Ù Ø¯ Ø¹Ø¨Ø¯ Ø§ÙÙØªØ§Ø­ Ø·Ù Ø®ÙÙÙ", role: "Ù Ø¹ÙÙ", ministryId: "158461", spec: "Ø­Ø§Ø³ÙØ¨" },
-    { nationalId: "9941004761", name: "Ø®Ø§ÙØ¯ Ø¹Ø¨Ø¯ Ø§ÙÙÙ Ù Ø­Ù Ø¯ Ø§ÙØ¨Ø´ÙØ±", role: "Ù Ø¹ÙÙ", ministryId: "202260", spec: "Ø¯ÙÙ" },
-    { nationalId: "9941019649", name: "Ø«Ø§Ø¦Ø± ÙØ±ÙØ¯ Ø§Ø­Ù Ø¯ ÙØ­ÙÙ", role: "Ù Ø¹ÙÙ", ministryId: "196057", spec: "Ø¯ÙÙ" },
-    { nationalId: "9821014711", name: "Ù Ø­Ù Ø¯ ÙØ±ÙØ¯ Ø®ÙÙÙ Ø§ÙÙÙÙÙ Ù", role: "Ù Ø¹ÙÙ", ministryId: "176633", spec: "Ø¯ÙÙ ( ÙØ¬Ø§Ù )" },
-    { nationalId: "9971067457", name: "Ù Ø­Ù Ø¯ Ø®ÙØ± Ù Ø­Ù Ø¯ ÙØ°ÙØ± Ø§Ø­Ù Ø¯ Ø§ÙÙ ØµØ±Ù", role: "Ù Ø¹ÙÙ", ministryId: "223758", spec: "Ø¯ÙÙ + Ø¯Ø¨ÙÙÙ Ø¹Ø§ÙÙ" },
-    { nationalId: "9941000649", name: "Ø¹ÙØ§Ø¡ Ø§ÙØ¯ÙÙ Ø§Ø­Ù Ø¯ ØµØ§Ø¯Ù", role: "Ù Ø¹ÙÙ", ministryId: "218921", spec: "Ø±ÙØ§Ø¶Ø©" },
-    { nationalId: "9711013665", name: "Ø­Ø§ØªÙ Ù Ø­Ù Ø¯ Ø§Ø³Ù Ø§Ø¹ÙÙ Ø¹ÙØ¯Ø©", role: "Ù Ø¹ÙÙ", ministryId: "195571", spec: "Ø±ÙØ§Ø¶Ù" },
-    { nationalId: "9941016756", name: "Ø§Ù Ø¬Ø¯ ÙØ¶Ø§Ù Ø¹Ø²Øª Ø§Ø¨Ù ÙÙÙÙ", role: "Ù Ø¹ÙÙ", ministryId: "202268", spec: "Ø±ÙØ§Ø¶ÙØ§Øª" },
-    { nationalId: "9951015059", name: "Ø¸Ø§ÙØ± Ø¹Ø·Ø§ Ø§ÙÙÙ Ù Ø­Ù ÙØ¯ Ø§ÙØ®Ø·ÙØ¨", role: "Ù Ø¹ÙÙ", ministryId: "202263", spec: "Ø±ÙØ§Ø¶ÙØ§Øª" },
-    { nationalId: "9901033363", name: "Ø¹Ø²Ø§ÙØ¯ÙÙ Ø§Ø¨Ø±Ø§ÙÙÙ Ù Ø­Ù Ø¯ Ø¨ÙØ±", role: "Ù Ø¹ÙÙ", ministryId: "203147", spec: "Ø±ÙØ§Ø¶ÙØ§Øª" },
-    { nationalId: "9931029836", name: "Ø¹ÙØ³Ù Ù Ø­Ù Ø¯ Ø§Ø­Ù Ø¯ Ø¯Ø§Ø± Ø§Ø¨Ù Ø¹ÙØ³Ù", role: "Ù Ø¹ÙÙ", ministryId: "199482", spec: "Ø±ÙØ§Ø¶ÙØ§Øª" },
-    { nationalId: "9851000789", name: "Ù Ø§ÙÙ Ø¹Ø¨Ø¯ Ø§ÙÙÙ Ù Ø­Ø³Ù Ø§ÙÙÙÙØ±Ù", role: "Ù Ø¹ÙÙ", ministryId: "161924", spec: "Ø±ÙØ§Ø¶ÙØ§Øª" },
-    { nationalId: "9941028754", name: "Ø¨Ø´Ø§Ø± Ø®ÙÙ Ù ØµØ·ÙÙ Ø§ÙØ¹Ø§ÙØ¯", role: "Ù Ø¹ÙÙ", ministryId: "208687", spec: "Ø¹Ø±Ø¨Ù" },
-    { nationalId: "9841020777", name: "Ø±Ø¨Ø§Ø­ Ø§Ø­Ù Ø¯ Ù Ø­Ù ÙØ¯ Ø§ÙÙØ¶ÙÙØ§Øª", role: "Ù Ø¹ÙÙ", ministryId: "172703", spec: "Ø¹Ø±Ø¨Ù" },
-    { nationalId: "9901025630", name: "Ø·Ø§Ø±Ù ÙÙØ³Ù Ø³ÙÙÙ Ø§Ù Ø§ÙÙ ØµØ§ÙØ­Ù", role: "Ù Ø¹ÙÙ", ministryId: "202554", spec: "Ø¹Ø±Ø¨Ù" },
-    { nationalId: "9911011584", name: "Ø¹ÙØ§Ø¡ Ø§Ø­Ù Ø¯ Ø­Ø³ÙÙ Ø§ÙØ¯Ø¹Ø§Ù Ø³Ù", role: "Ù Ø¹ÙÙ", ministryId: "202555", spec: "Ø¹Ø±Ø¨Ù" },
-    { nationalId: "2000403012", name: "Ù Ø­Ù Ø¯ ÙÙÙØ¯ Ù Ø­Ù Ø¯ Ø§ÙØ¬ÙØ¯Ù", role: "Ù Ø¹ÙÙ", ministryId: "ØªØ¹ÙÙÙ Ø¬Ø¯ÙØ¯", spec: "Ø¹Ø±Ø¨Ù" },
-    { nationalId: "9871039189", name: "Ù Ø´Ø¹Ù ÙÙØ³Ù Ù ÙØ³Ù Ø§ÙØ´ÙØ§Ø¨ÙÙ", role: "Ù Ø¹ÙÙ", ministryId: "202257", spec: "Ø¹Ø±Ø¨Ù" },
-    { nationalId: "9921007889", name: "ÙØ²ÙØ¯ Ù Ø­Ù ÙØ¯ Ø§Ø­Ù Ø¯ Ø§ÙÙØ¹Ø§Ø¨ÙØ©", role: "Ù Ø¹ÙÙ", ministryId: "207234", spec: "Ø¹Ø±Ø¨Ù" },
-    { nationalId: "9961060640", name: "Ø­Ø°ÙÙÙ Ù Ø­Ù Ø¯ Ø¹Ø¨Ø¯ Ø§ÙØ¬ÙØ§Ø¯ Ø§ÙØ®Ø·ÙØ¨", role: "Ù Ø¹ÙÙ", ministryId: "204989", spec: "Ø¹ÙÙÙ" },
-    { nationalId: "9841009965", name: "Ø§Ø¨Ø±Ø§ÙÙÙ Ø³Ø¹ÙØ¯ Ù Ø­Ù Ø¯ Ø§ÙØ±Ø§Ø¹Ù", role: "Ù Ø¹ÙÙ", ministryId: "158390", spec: "Ø¹ÙÙÙ" },
-    { nationalId: "9941059583", name: "Ù Ø¹ØªØ² Ø§Ø­Ù Ø¯ Ù Ø­Ù Ø¯ Ø¬Ø§ÙÙ", role: "Ù Ø¹ÙÙ", ministryId: "197513", spec: "Ø¹ÙÙÙ" },
-    { nationalId: "9861003993", name: "Ù Ø­Ù Ø¯ Ø¹Ø¨Ø¯ Ø§ÙØ±Ø­Ù Ù ÙØ§Ø´Ù Ø±Ù Ø²Ù", role: "Ù Ø¹ÙÙ", ministryId: "171886", spec: "ÙÙ" },
-    { nationalId: "2000226985", name: "Ø­Ø³Ù Ø¬Ø§Ø³Ø± ØµØ¨Ø­Ù Ø§Ø¨Ù Ø§ÙØ±ÙØ´", role: "Ù Ø¹ÙÙ", ministryId: "227731", spec: "Ù Ø§ÙÙØ© + Ø­Ø§Ø³ÙØ¨" },
-    { nationalId: "9881013424", name: "Ù Ø­Ù Ø¯ Ø§Ø­Ù Ø¯ Ù Ø­Ù Ø¯ Ø§ÙØ¯Ø¹Ø¬Ù", role: "Ù Ø¹ÙÙ", ministryId: "170004", spec: "Ù ØªÙØ±Øº" },
-    { nationalId: "9931068400", name: "Ø¹ÙÙ Ø®Ø¶Ø± Ø¹ÙÙ Ø§ÙØ²ÙØ§ÙØ±Ù", role: "Ù Ø¹ÙÙ", ministryId: "202270", spec: "Ù ÙÙÙ" },
-    { nationalId: "9821021065", name: "Ù Ø­Ù Ø¯ ÙØ§Ø³Ù Ù Ø­Ù Ø¯ ÙØµÙØµ", role: "Ù Ø¹ÙÙ", ministryId: "170272", spec: "Ù ÙÙÙ" },
-    { nationalId: "9941035180", name: "Ø§Ø¨Ø±Ø§ÙÙÙ Ø³Ø¹Ø¯Ø§Øª Ø®ÙÙÙ Ø§ÙØ³Ø¹Ø¯Ù", role: "Ù Ø³Ø§Ø¹Ø¯ Ù Ø±Ø´Ø¯", ministryId: "207276", spec: "" },
-    { nationalId: "9931069244", name: "Ø§Ù ÙÙ Ø§Ø³Ø§Ù Ø© Ø§Ù ÙÙ Ø­Ù Ø§Ø¯", role: "Ù Ø±Ø´Ø¯ ØªØ±Ø¨ÙÙ", ministryId: "197374", spec: "" },
-    { nationalId: "9851007626", name: "Ø¨ÙØ§Ø¡ Ø§ÙØ¯ÙÙ Ø¹ÙÙ Ø¹Ø¨Ø¯ Ø§ÙØ­Ù ÙØ¯ Ø§Ø¨Ù ÙØ·Ø§Ù", role: "Ø§Ù ÙÙ ÙÙØ§Ø²Ù", ministryId: "171956", spec: "" },
-    { nationalId: "9801014350", name: "Ù Ø­Ù Ø¯ Ø¹ÙØ¶ Ø¹Ø¨Ø¯ Ø§ÙÙØ§Ø¯Ø± Ø§ÙØ®ÙØ§Ø¬Ø§", role: "Ù Ø³Ø§Ø¹Ø¯ Ù Ø¯ÙØ± Ù Ø¯Ø±Ø³Ù - 2111", ministryId: "119829", spec: "" }
-  ];
-
       let db = {
+        people: [],
         punches: [],
         absences: {},
         lates: {}
@@ -438,44 +424,28 @@
         return fallback;
       }
 
-      function matchPerson(text) {
-        const raw = String(text || "").trim();
-        const n = norm(raw);
-        if (!n || n.length < 2) return null;
+      function cleanCandidateName(text) {
+        const cleaned = String(text || "")
+          .replace(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/g, " ")
+          .replace(/\d{1,2}[-/]\d{1,2}[-/]\d{4}/g, " ")
+          .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ")
+          .replace(/\b\d+\b/g, " ")
+          .replace(/[^\u0600-\u06FFa-zA-Z\s]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
 
-        const digitsMatches = raw.match(/\b\d{6,10}\b/g) || [];
-        for (const num of digitsMatches) {
-          for (const s of STAFF) {
-            if (num === s.nationalId || (s.ministryId && num === s.ministryId)) {
-              return s.name;
-            }
-          }
-        }
+        const stopWords = new Set([
+          "حضور", "انصراف", "غياب", "غائب", "تأخير", "متأخر", "كشف", "البصمة",
+          "الاسم", "التاريخ", "الوقت", "الساعة", "دقيقة", "رقم", "الوظيفي", "الوطني",
+          "صفحة", "من", "الى", "إلى", "يوم", "الاحد", "الأحد", "الاثنين", "الإثنين",
+          "الثلاثاء", "الاربعاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "صباحا", "مساء"
+        ]);
 
-        for (const s of STAFF) {
-          if (norm(s.name) === n) return s.name;
-        }
-
-        const words = n
-          .replace(/[^ء-يa-z0-9\s]/gi, " ")
-          .split(/\s+/)
-          .filter((w) => w.length > 1 && w !== "ابو" && w !== "عبد");
-
-        if (words.length >= 2) {
-          for (const s of STAFF) {
-            const sn = norm(s.name);
-            if (words.every((w) => sn.includes(w))) return s.name;
-          }
-        }
-
-        for (const s of STAFF) {
-          const sn = norm(s.name);
-          if (n.length >= 5 && (sn.includes(n) || n.includes(sn))) {
-            return s.name;
-          }
-        }
-
-        return null;
+        const words = cleaned.split(/\s+/).filter((w) => w.length >= 2 && !stopWords.has(norm(w)));
+        if (words.length < 2 || words.length > 6) return "";
+        const candidate = words.join(" ");
+        if (candidate.length < 5 || candidate.length > 60) return "";
+        return candidate;
       }
 
       async function loadPdfJs() {
@@ -498,20 +468,17 @@
       async function extractPdfLines(file) {
         const pdfjsLib = await loadPdfJs();
         const buf = await file.arrayBuffer();
-        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf) });
-        const pdf = await loadingTask.promise;
+        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
         const allLines = [];
 
         for (let p = 1; p <= pdf.numPages; p++) {
           const page = await pdf.getPage(p);
           const content = await page.getTextContent();
           const rowsMap = new Map();
-          const rawTokens = [];
 
           for (const item of content.items) {
             if (!item || typeof item.str !== "string" || !item.str.trim()) continue;
             const text = item.str.trim();
-            rawTokens.push(text);
             const yVal = item.transform && typeof item.transform[5] === "number" ? item.transform[5] : 0;
             const xVal = item.transform && typeof item.transform[4] === "number" ? item.transform[4] : 0;
             const yBucket = Math.round(yVal / 5) * 5;
@@ -530,66 +497,106 @@
               .trim();
             if (line) allLines.push(line);
           }
-
-          if (rawTokens.length) {
-            allLines.push(rawTokens.join(" "));
-          }
         }
 
         return allLines;
       }
 
-      function parsePunchesFromLines(lines, fallbackDate) {
-        const found = [];
-        const seenLine = new Set();
+      function parseRecordsFromLines(lines, fallbackDate) {
+        const records = [];
+        const seen = new Set();
 
         for (const line of lines) {
           const cleanLine = String(line || "").replace(/\s+/g, " ").trim();
-          if (!cleanLine || seenLine.has(cleanLine)) continue;
-          seenLine.add(cleanLine);
+          if (!cleanLine) continue;
 
           const date = parseDate(cleanLine, fallbackDate);
           const timeMatches = Array.from(cleanLine.matchAll(/\b(\d{1,2}:\d{2})\b/g)).map((m) => m[1]);
           const time = timeMatches.length ? timeMatches[0] : "";
+          const isAbsentLine = /غائب|غياب/i.test(cleanLine) && !time;
 
-          let matched = null;
+          let personName = "";
           const segments = cleanLine.split(/\s{2,}|[,;|/]+/);
           for (const seg of segments) {
-            const strippedSeg = seg
-              .replace(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/g, " ")
-              .replace(/\d{1,2}[-/]\d{1,2}[-/]\d{4}/g, " ")
-              .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ")
-              .trim();
-            matched = matchPerson(strippedSeg);
-            if (matched) break;
+            const cand = cleanCandidateName(seg);
+            if (cand) {
+              personName = cand;
+              break;
+            }
           }
 
-          if (!matched) {
-            const strippedFull = cleanLine
-              .replace(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/g, " ")
-              .replace(/\d{1,2}[-/]\d{1,2}[-/]\d{4}/g, " ")
-              .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ")
-              .trim();
-            matched = matchPerson(strippedFull);
+          if (!personName) {
+            personName = cleanCandidateName(cleanLine);
           }
 
-          if (matched) {
-            found.push({ teacher: matched, date, time });
+          if (personName) {
+            const key = `${norm(personName)}||${date}||${time}||${isAbsentLine ? "abs" : "pres"}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              records.push({
+                name: personName,
+                date,
+                time,
+                explicitAbsent: isAbsentLine
+              });
+            }
           }
         }
 
-        return found;
+        return records;
       }
 
-      function getFilteredStaff() {
-        const filterEl = document.getElementById("staff-filter");
-        const filter = filterEl ? filterEl.value : "all";
-        return filter === "معلم" ? STAFF.filter((s) => s.role === "معلم") : STAFF;
+      function ensurePerson(name) {
+        const n = norm(name);
+        if (!n) return null;
+        let existing = db.people.find((p) => norm(p.name) === n);
+        if (!existing) {
+          existing = { name: name.trim() };
+          db.people.push(existing);
+        }
+        return existing.name;
+      }
+
+      function addAbsence(personName, dateStr) {
+        if (!personName || !dateStr) return;
+        if (!Array.isArray(db.absences[personName])) db.absences[personName] = [];
+        if (!db.absences[personName].includes(dateStr)) {
+          db.absences[personName].push(dateStr);
+          db.absences[personName].sort();
+        }
+      }
+
+      window.removeAbsence = function (personName, dateStr) {
+        if (!Array.isArray(db.absences[personName])) return;
+        db.absences[personName] = db.absences[personName].filter((d) => d !== dateStr);
+        render();
+        scheduleAutoSave();
+      };
+
+      function getPresentForDate(dateStr) {
+        const map = new Map();
+        for (const p of db.punches) {
+          if (p.date !== dateStr) continue;
+          const prev = map.get(p.person);
+          const m = parseMinutes(p.time);
+          const prevM = prev ? parseMinutes(prev.time) : null;
+          if (!prev || (m !== null && (prevM === null || m < prevM))) {
+            map.set(p.person, { name: p.person, time: p.time || "—" });
+          }
+        }
+        return Array.from(map.values());
       }
 
       function getAbsentForDate(dateStr) {
-        const present = new Set(db.punches.filter((p) => p.date === dateStr).map((p) => p.teacher));
-        return getFilteredStaff().filter((s) => !present.has(s.name));
+        const presentNames = new Set(getPresentForDate(dateStr).map((x) => x.name));
+        const explicitAbsNames = new Set(
+          db.people
+            .filter((p) => Array.isArray(db.absences[p.name]) && db.absences[p.name].includes(dateStr))
+            .map((p) => p.name)
+        );
+        return db.people
+          .map((p) => p.name)
+          .filter((name) => !presentNames.has(name) && (explicitAbsNames.has(name) || db.punches.some((x) => x.date === dateStr)));
       }
 
       function computeLates() {
@@ -604,8 +611,8 @@
         const wEndDate = wStartDate ? new Date(wStartDate.getTime() + 6 * 86400000) : null;
 
         const latesObj = {};
-        STAFF.forEach((s) => {
-          latesObj[s.name] = [];
+        db.people.forEach((p) => {
+          latesObj[p.name] = [];
         });
 
         if (startMin === null) {
@@ -621,17 +628,18 @@
           }
           const m = parseMinutes(p.time);
           if (m === null) continue;
-          const key = `${p.teacher}||${p.date}`;
+          const key = `${p.person}||${p.date}`;
           const prev = firstPerDay.get(key);
           if (!prev || m < prev.mins) {
-            firstPerDay.set(key, { teacher: p.teacher, date: p.date, time: p.time, mins: m });
+            firstPerDay.set(key, { person: p.person, date: p.date, time: p.time, mins: m });
           }
         }
 
         for (const item of firstPerDay.values()) {
           const diff = item.mins - (startMin + grace);
           if (diff > 0) {
-            latesObj[item.teacher].push({
+            if (!Array.isArray(latesObj[item.person])) latesObj[item.person] = [];
+            latesObj[item.person].push({
               date: item.date,
               time: item.time,
               mins: diff
@@ -641,22 +649,6 @@
 
         db.lates = latesObj;
       }
-
-      function addAbsence(teacher, dateStr) {
-        if (!dateStr) return;
-        if (!Array.isArray(db.absences[teacher])) db.absences[teacher] = [];
-        if (!db.absences[teacher].includes(dateStr)) {
-          db.absences[teacher].push(dateStr);
-          db.absences[teacher].sort();
-        }
-      }
-
-      window.removeAbsence = function (teacher, dateStr) {
-        if (!Array.isArray(db.absences[teacher])) return;
-        db.absences[teacher] = db.absences[teacher].filter((d) => d !== dateStr);
-        render();
-        scheduleAutoSave();
-      };
 
       function saveCache() {
         try {
@@ -670,6 +662,7 @@
           if (!raw) return;
           const p = JSON.parse(raw);
           db = {
+            people: Array.isArray(p.people) ? p.people : [],
             punches: Array.isArray(p.punches) ? p.punches : [],
             absences: p.absences && typeof p.absences === "object" ? p.absences : {},
             lates: p.lates && typeof p.lates === "object" ? p.lates : {}
@@ -692,6 +685,7 @@
               workStartTime: startEl ? startEl.value : "07:45",
               graceMinutes: Number((graceEl && graceEl.value) || 0),
               attendanceRecords: {
+                people: db.people,
                 punches: db.punches,
                 absenceDaysByTeacher: db.absences,
                 latesByTeacher: db.lates
@@ -715,6 +709,7 @@
           const json = await res.json();
           const rec = (json && json.data && json.data.attendanceRecords) || (json && json.attendanceRecords);
           if (res.ok && rec) {
+            if (Array.isArray(rec.people)) db.people = rec.people;
             if (Array.isArray(rec.punches)) db.punches = rec.punches;
             if (rec.absenceDaysByTeacher && typeof rec.absenceDaysByTeacher === "object") {
               db.absences = rec.absenceDaysByTeacher;
@@ -744,25 +739,51 @@
         computeLates();
         const targetDateEl = document.getElementById("target-date");
         const targetDate = targetDateEl ? targetDateEl.value : "";
-        const lblDate = document.getElementById("lbl-date");
-        if (lblDate) lblDate.textContent = targetDate || "—";
 
+        const lblP = document.getElementById("lbl-present-date");
+        const lblA = document.getElementById("lbl-absent-date");
+        if (lblP) lblP.textContent = targetDate || "—";
+        if (lblA) lblA.textContent = targetDate || "—";
+
+        const presentList = getPresentForDate(targetDate);
         const absentList = getAbsentForDate(targetDate);
-        const sAbsentToday = document.getElementById("s-absent-today");
-        if (sAbsentToday) sAbsentToday.textContent = absentList.length;
+
+        const sPresent = document.getElementById("s-present-today");
+        const sAbsent = document.getElementById("s-absent-today");
+        if (sPresent) sPresent.textContent = presentList.length;
+        if (sAbsent) sAbsent.textContent = absentList.length;
+
+        const presentBody = document.getElementById("present-body");
+        if (presentBody) {
+          if (!presentList.length) {
+            presentBody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا توجد بيانات حضور في هذا التاريخ</td></tr>`;
+          } else {
+            presentBody.innerHTML = presentList
+              .map(
+                (p, i) => `
+              <tr>
+                <td>${i + 1}</td>
+                <td><strong>${p.name}</strong></td>
+                <td>${p.time}</td>
+                <td><span class="badge-ok">حاضر</span></td>
+              </tr>
+            `
+              )
+              .join("");
+          }
+        }
 
         const absentBody = document.getElementById("absent-body");
         if (absentBody) {
           if (!absentList.length) {
-            absentBody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--ok);font-weight:700;">لا يوجد غائبون في هذا التاريخ</td></tr>`;
+            absentBody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:var(--muted);">لا توجد بيانات غياب في هذا التاريخ</td></tr>`;
           } else {
             absentBody.innerHTML = absentList
               .map(
-                (s, i) => `
+                (name, i) => `
               <tr>
                 <td>${i + 1}</td>
-                <td><strong>${s.name}</strong></td>
-                <td>${s.role}${s.spec ? ` — ${s.spec}` : ""}</td>
+                <td><strong>${name}</strong></td>
                 <td><span class="badge-abs">غائب</span></td>
               </tr>
             `
@@ -771,12 +792,11 @@
           }
         }
 
-        const list = getFilteredStaff();
         let totalAbsDays = 0;
         let totalWeekLates = 0;
-        list.forEach((s) => {
-          totalAbsDays += (db.absences[s.name] || []).length;
-          totalWeekLates += (db.lates[s.name] || []).length;
+        db.people.forEach((p) => {
+          totalAbsDays += (db.absences[p.name] || []).length;
+          totalWeekLates += (db.lates[p.name] || []).length;
         });
 
         const sTotalAbs = document.getElementById("s-total-abs-days");
@@ -786,41 +806,45 @@
 
         const searchEl = document.getElementById("search-box");
         const q = norm(searchEl ? searchEl.value : "");
-        const visible = list.filter((s) => !q || norm(s.name).includes(q) || norm(s.spec).includes(q));
+        const visible = db.people.filter((p) => !q || norm(p.name).includes(q));
 
         const summaryBody = document.getElementById("summary-body");
         if (summaryBody) {
-          summaryBody.innerHTML = visible
-            .map((s, i) => {
-              const abs = db.absences[s.name] || [];
-              const lates = db.lates[s.name] || [];
-              const safeName = s.name.replace(/'/g, "\\'");
+          if (!visible.length) {
+            summaryBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">ارفع ملف كشف البصمة لعرض السجل تلقائياً</td></tr>`;
+          } else {
+            summaryBody.innerHTML = visible
+              .map((p, i) => {
+                const abs = db.absences[p.name] || [];
+                const lates = db.lates[p.name] || [];
+                const safeName = p.name.replace(/'/g, "\\'");
 
-              const absChips = abs.length
-                ? abs
-                    .map(
-                      (d) =>
-                        `<span class="badge-abs" style="margin:1px;">${d} <button type="button" class="mini-btn" onclick="removeAbsence('${safeName}','${d}')">×</button></span>`
-                    )
-                    .join(" ")
-                : `<span style="color:var(--muted)">—</span>`;
+                const absChips = abs.length
+                  ? abs
+                      .map(
+                        (d) =>
+                          `<span class="badge-abs" style="margin:1px;">${d} <button type="button" class="mini-btn" onclick="removeAbsence('${safeName}','${d}')">×</button></span>`
+                      )
+                      .join(" ")
+                  : `<span style="color:var(--muted)">—</span>`;
 
-              const lateText = lates.length
-                ? lates.map((l) => `${l.date} (${l.time} / +${l.mins}د)`).join("، ")
-                : "لا يوجد";
+                const lateText = lates.length
+                  ? lates.map((l) => `${l.date} (${l.time} / +${l.mins}د)`).join("، ")
+                  : "لا يوجد";
 
-              return `
-              <tr>
-                <td>${i + 1}</td>
-                <td><strong>${s.name}</strong></td>
-                <td><strong>${abs.length}</strong></td>
-                <td>${absChips}</td>
-                <td>${lates.length ? `<span class="badge-late">${lates.length}</span>` : `<span class="badge-ok">0</span>`}</td>
-                <td style="color:var(--muted);font-size:0.78rem;">${lateText}</td>
-              </tr>
-            `;
-            })
-            .join("");
+                return `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td><strong>${p.name}</strong></td>
+                  <td><strong>${abs.length}</strong></td>
+                  <td>${absChips}</td>
+                  <td>${lates.length ? `<span class="badge-late">${lates.length}</span>` : `<span class="badge-ok">0</span>`}</td>
+                  <td style="color:var(--muted);font-size:0.78rem;">${lateText}</td>
+                </tr>
+              `;
+              })
+              .join("");
+          }
         }
       }
 
@@ -851,38 +875,43 @@
           }
         }
 
-        const punches = parsePunchesFromLines(lines, fallbackDate);
-        if (!punches.length) {
-          setStatus(
-            isPdf
-              ? "تم فتح ملف PDF ولكن لم يُعثر على نص واضح أو أسماء مطابقة للكشف (إذا كان الملف صورة ممسوحة ضوئياً يرجى تحويله إلى PDF نصي)."
-              : "لم يتم العثور على أسماء أو أرقام مطابقة لكشف المعلمين في الملف.",
-            true
-          );
+        const records = parseRecordsFromLines(lines, fallbackDate);
+        if (!records.length) {
+          setStatus("لم يتم العثور على أسماء واضحة في الملف.", true);
           return;
         }
 
-        const seen = new Set(db.punches.map((p) => `${p.teacher}||${p.date}||${p.time}`));
+        const seenPunches = new Set(db.punches.map((p) => `${norm(p.person)}||${p.date}||${p.time}`));
         const datesInFile = new Set();
 
-        for (const p of punches) {
-          datesInFile.add(p.date);
-          const k = `${p.teacher}||${p.date}||${p.time}`;
-          if (!seen.has(k)) {
-            seen.add(k);
-            db.punches.push(p);
+        for (const r of records) {
+          const personName = ensurePerson(r.name);
+          if (!personName) continue;
+          datesInFile.add(r.date);
+
+          if (r.explicitAbsent || !r.time) {
+            addAbsence(personName, r.date);
+          } else {
+            const key = `${norm(personName)}||${r.date}||${r.time}`;
+            if (!seenPunches.has(key)) {
+              seenPunches.add(key);
+              db.punches.push({ person: personName, date: r.date, time: r.time });
+            }
           }
         }
 
-        const allDates = new Set([fallbackDate, ...datesInFile]);
-        for (const d of allDates) {
-          const absent = getAbsentForDate(d);
-          absent.forEach((person) => addAbsence(person.name, d));
+        for (const d of datesInFile) {
+          const present = new Set(getPresentForDate(d).map((x) => x.name));
+          db.people.forEach((p) => {
+            if (!present.has(p.name)) {
+              addAbsence(p.name, d);
+            }
+          });
         }
 
         render();
         await pushToMongo();
-        setStatus(`تمت معالجة الملف بنجاح (${punches.length} بصمة) وتحديث الغياب والتأخيرات وحفظها على MongoDB فوراً.`);
+        setStatus(`تمت معالجة الملف تلقائياً (${records.length} سجل) وفصل الحضور والغياب وحفظها على MongoDB فوراً.`);
       }
 
       function init() {
@@ -942,7 +971,7 @@
           });
         }
 
-        ["work-start", "grace-min", "target-date", "week-start", "staff-filter"].forEach((id) => {
+        ["work-start", "grace-min", "target-date", "week-start"].forEach((id) => {
           const el = document.getElementById(id);
           if (!el) return;
           el.addEventListener("change", () => {
