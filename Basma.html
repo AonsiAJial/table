@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>كشف الحضور والغياب والتأخيرات</title>
+  <title>سجل الحضور والغياب والتأخيرات</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -31,7 +31,7 @@
       direction: rtl;
       text-align: right;
     }
-    .app { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .app { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     .top-bar {
       background: var(--primary);
       color: #fff;
@@ -99,12 +99,11 @@
     .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; text-align: center; }
     .stat .num { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
     .stat .lbl { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
-    .lists-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
     .section-title {
-      font-size: 0.96rem;
+      font-size: 0.98rem;
       font-weight: 800;
       color: var(--primary);
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -128,7 +127,7 @@
 <body>
   <div class="app">
     <header class="top-bar">
-      <h1>كشف الحضور والغياب والتأخيرات</h1>
+      <h1>سجل الحضور والغياب والتأخيرات</h1>
       <div class="live-pill">
         <span id="live-dot" class="dot"></span>
         <span id="live-text">MongoDB 24/7 متصل</span>
@@ -160,11 +159,11 @@
           type="file"
           id="pdf-input"
           class="file-input-overlay"
-          accept=".pdf,.csv,.tsv,.txt,.html,.htm,application/pdf,text/plain,text/csv"
-          title="اختر ملف كشف البصمة"
+          accept=".xlsx,.xls,.csv,.tsv,.pdf,.txt,.html,.htm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/pdf,text/plain,text/csv"
+          title="اختر ملف إكسل أو PDF"
         />
-        <strong>اضغط هنا أو اسحب ملف كشف البصمة (PDF / TXT / CSV / HTML)</strong>
-        <span>يقرأ الملف فور رفعه ويطابق الأسماء مع كشف الموقع ويحدث الحضور والغياب والتأخيرات تلقائياً</span>
+        <strong>اضغط هنا أو اسحب ملف الكشف (XLSX / XLS / CSV / PDF / TXT / HTML)</strong>
+        <span>يقرأ ملفات الإكسل و PDF فور رفعها ويطابق الأسماء مع كشف الموقع ويحدّث السجل تلقائياً</span>
       </div>
       <div id="pdf-status" class="status-note"></div>
 
@@ -198,49 +197,19 @@
       </div>
     </section>
 
-    <section class="lists-grid">
-      <div class="card">
-        <div class="section-title">
-          <span>كشف الحضور بتاريخ <span id="lbl-present-date">—</span></span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>الاسم</th>
-                <th>وقت البصمة</th>
-                <th>الحالة</th>
-              </tr>
-            </thead>
-            <tbody id="present-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="section-title">
-          <span>كشف الغياب بتاريخ <span id="lbl-absent-date">—</span></span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>الاسم</th>
-                <th>الحالة</th>
-              </tr>
-            </thead>
-            <tbody id="absent-body"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section class="card">
+    <!-- قسم السجل وحده -->
+    <section class="card" id="register-section">
       <div class="section-title">
-        <span>سجل أيام الغياب والتأخيرات</span>
-        <input type="text" id="search-box" placeholder="ابحث بالاسم..." style="min-width:220px;" />
+        <span>سجل الحضور والغياب والتأخيرات (<span id="lbl-target-date">—</span>)</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="status-filter">
+            <option value="all">كل الأسماء</option>
+            <option value="present">الحاضرون في التاريخ المحدد</option>
+            <option value="absent">الغائبون في التاريخ المحدد</option>
+            <option value="late">المتأخرون في الأسبوع</option>
+          </select>
+          <input type="text" id="search-box" placeholder="ابحث بالاسم..." style="min-width:210px;" />
+        </div>
       </div>
       <div class="table-wrap">
         <table>
@@ -248,6 +217,8 @@
             <tr>
               <th>#</th>
               <th>الاسم</th>
+              <th>حالة اليوم</th>
+              <th>وقت البصمة</th>
               <th>أيام الغياب</th>
               <th>تواريخ الغياب</th>
               <th>تأخيرات الأسبوع</th>
@@ -260,13 +231,15 @@
     </section>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     (function () {
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v9";
+      const LOCAL_KEY = "abs_late_247_clean_v10";
+      const XLSX_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
       const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
       let db = { people: [], punches: [], absences: {}, lates: {} };
@@ -316,8 +289,7 @@
             dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
           }
         }
-        const dist = dp[m][n];
-        return 1 - dist / Math.max(m, n);
+        return 1 - dp[m][n] / Math.max(m, n);
       }
 
       function tokenOverlapScore(a, b) {
@@ -449,6 +421,26 @@
         return d.toISOString().slice(0, 10);
       }
 
+      function formatExcelTimeValue(val) {
+        if (typeof val === "number" && !isNaN(val) && val >= 0 && val < 1) {
+          const totalMins = Math.round(val * 24 * 60);
+          const h = Math.floor(totalMins / 60) % 24;
+          const m = totalMins % 60;
+          return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+        }
+        const m = String(val || "").match(/(\d{1,2}):(\d{2})/);
+        return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
+      }
+
+      function formatExcelDateValue(val) {
+        if (typeof val === "number" && !isNaN(val) && val > 25000 && val < 70000) {
+          const utcDays = Math.floor(val - 25569);
+          const d = new Date(utcDays * 86400 * 1000);
+          if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+        }
+        return parseDate(String(val || ""), "");
+      }
+
       function parseMinutes(t) {
         const m = String(t || "").match(/(\d{1,2}):(\d{2})/);
         if (!m) return null;
@@ -507,31 +499,64 @@
         return candidate;
       }
 
-      async function tryLoadPdfJs() {
-        if (window.pdfjsLib && typeof window.pdfjsLib.getDocument === "function") {
-          return window.pdfjsLib;
-        }
+      async function tryLoadScript(globalCheck, url, attrName) {
+        if (globalCheck()) return true;
         try {
           await new Promise((resolve, reject) => {
-            const existing = document.querySelector('script[data-pdfjs-fallback="1"]');
+            const existing = document.querySelector(`script[${attrName}="1"]`);
             if (existing) {
-              if (window.pdfjsLib) return resolve();
+              if (globalCheck()) return resolve();
               existing.addEventListener("load", () => resolve(), { once: true });
-              existing.addEventListener("error", () => reject(new Error("CDN failed")), { once: true });
+              existing.addEventListener("error", () => reject(new Error("Load error")), { once: true });
               return;
             }
             const script = document.createElement("script");
-            script.src = PDFJS_LEGACY_URL;
+            script.src = url;
             script.async = true;
-            script.dataset.pdfjsFallback = "1";
+            script.setAttribute(attrName, "1");
             script.onload = () => resolve();
-            script.onerror = () => reject(new Error("CDN failed"));
+            script.onerror = () => reject(new Error("Load error"));
             document.head.appendChild(script);
           });
         } catch (e) {
-          return null;
+          return false;
         }
-        return window.pdfjsLib && typeof window.pdfjsLib.getDocument === "function" ? window.pdfjsLib : null;
+        return globalCheck();
+      }
+
+      async function extractExcelLines(file) {
+        const ok = await tryLoadScript(() => Boolean(window.XLSX && window.XLSX.read), XLSX_CDN_URL, "data-xlsx-fallback");
+        if (!ok) {
+          throw new Error("تعذر تحميل مكتبة قراءة ملفات الإكسل (SheetJS).");
+        }
+        const buf = await file.arrayBuffer();
+        const wb = window.XLSX.read(new Uint8Array(buf), { type: "array", cellDates: false });
+        const lines = [];
+
+        for (const sheetName of wb.SheetNames) {
+          const ws = wb.Sheets[sheetName];
+          if (!ws) continue;
+          const rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
+          for (const row of rows) {
+            if (!Array.isArray(row)) continue;
+            const parts = [];
+            for (const cell of row) {
+              if (cell === null || cell === undefined || cell === "") continue;
+              const tVal = formatExcelTimeValue(cell);
+              const dVal = formatExcelDateValue(cell);
+              if (tVal && typeof cell === "number" && cell < 1) {
+                parts.push(tVal);
+              } else if (dVal && typeof cell === "number" && cell > 25000) {
+                parts.push(dVal);
+              } else {
+                parts.push(normalizePresentationForms(String(cell)).trim());
+              }
+            }
+            const line = parts.filter(Boolean).join(" | ").replace(/\s+/g, " ").trim();
+            if (line) lines.push(line);
+          }
+        }
+        return lines;
       }
 
       function extractRawPdfStringsFallback(arrayBuffer) {
@@ -560,12 +585,12 @@
 
       async function extractPdfLines(file) {
         const buf = await file.arrayBuffer();
-        const pdfjsLib = await tryLoadPdfJs();
+        const ok = await tryLoadScript(() => Boolean(window.pdfjsLib && window.pdfjsLib.getDocument), PDFJS_LEGACY_URL, "data-pdfjs-fallback");
         const allLines = [];
 
-        if (pdfjsLib) {
-          if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = "";
-          const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableWorker: true });
+        if (ok && window.pdfjsLib) {
+          if (window.pdfjsLib.GlobalWorkerOptions) window.pdfjsLib.GlobalWorkerOptions.workerSrc = "";
+          const loadingTask = window.pdfjsLib.getDocument({ data: new Uint8Array(buf), disableWorker: true });
           const pdf = await loadingTask.promise;
 
           for (let p = 1; p <= pdf.numPages; p++) {
@@ -647,7 +672,7 @@
 
           let personName = cleanCandidateName(cleanLine);
           if (!personName) {
-            const segments = cleanLine.split(/\s{2,}|[,;|/]+/);
+            const segments = cleanLine.split(/\s{2,}|\||[,;/]+/);
             for (const seg of segments) {
               const cand = cleanCandidateName(seg);
               if (cand) {
@@ -700,30 +725,34 @@
         scheduleAutoSave();
       };
 
-      function getPresentForDate(dateStr) {
+      function getPresentMapForDate(dateStr) {
         const map = new Map();
         for (const p of db.punches) {
           if (p.date !== dateStr) continue;
-          const prev = map.get(p.person);
+          const key = norm(p.person);
+          const prev = map.get(key);
           const m = parseMinutes(p.time);
           const prevM = prev ? parseMinutes(prev.time) : null;
           if (!prev || (m !== null && (prevM === null || m < prevM))) {
-            map.set(p.person, { name: p.person, sourceName: p.sourceName || "", time: p.time || "—" });
+            map.set(key, { name: p.person, sourceName: p.sourceName || "", time: p.time || "—" });
           }
         }
-        return Array.from(map.values());
+        return map;
       }
 
-      function getAbsentForDate(dateStr) {
-        const presentNames = new Set(getPresentForDate(dateStr).map((x) => norm(x.name)));
-        const explicitAbsNames = new Set(
-          db.people
-            .filter((p) => Array.isArray(db.absences[p.name]) && db.absences[p.name].includes(dateStr))
-            .map((p) => norm(p.name))
-        );
-        return db.people
-          .map((p) => p.name)
-          .filter((name) => !presentNames.has(norm(name)) && (explicitAbsNames.has(norm(name)) || db.punches.some((x) => x.date === dateStr)));
+      function getAbsentSetForDate(dateStr, presentMap) {
+        const set = new Set();
+        const hasAnyDataOnDate = presentMap.size > 0 || db.people.some((p) => Array.isArray(db.absences[p.name]) && db.absences[p.name].includes(dateStr));
+        if (!hasAnyDataOnDate) return set;
+
+        for (const p of db.people) {
+          const n = norm(p.name);
+          if (!presentMap.has(n)) {
+            const explicitAbs = Array.isArray(db.absences[p.name]) && db.absences[p.name].includes(dateStr);
+            if (explicitAbs || presentMap.size > 0) set.add(n);
+          }
+        }
+        return set;
       }
 
       function computeLates() {
@@ -858,48 +887,16 @@
         const targetDateEl = document.getElementById("target-date");
         const targetDate = targetDateEl ? targetDateEl.value : "";
 
-        const lblP = document.getElementById("lbl-present-date");
-        const lblA = document.getElementById("lbl-absent-date");
-        if (lblP) lblP.textContent = targetDate || "—";
-        if (lblA) lblA.textContent = targetDate || "—";
+        const lblTarget = document.getElementById("lbl-target-date");
+        if (lblTarget) lblTarget.textContent = targetDate || "—";
 
-        const presentList = getPresentForDate(targetDate);
-        const absentList = getAbsentForDate(targetDate);
+        const presentMap = getPresentMapForDate(targetDate);
+        const absentSet = getAbsentSetForDate(targetDate, presentMap);
 
         const sPresent = document.getElementById("s-present-today");
         const sAbsent = document.getElementById("s-absent-today");
-        if (sPresent) sPresent.textContent = presentList.length;
-        if (sAbsent) sAbsent.textContent = absentList.length;
-
-        const presentBody = document.getElementById("present-body");
-        if (presentBody) {
-          presentBody.innerHTML = presentList.length
-            ? presentList.map((p, i) => {
-                const sub = p.sourceName && norm(p.sourceName) !== norm(p.name)
-                  ? `<span class="match-tag">مقروء من الملف: ${p.sourceName}</span>`
-                  : "";
-                return `
-                  <tr>
-                    <td>${i + 1}</td>
-                    <td><strong>${p.name}</strong>${sub}</td>
-                    <td>${p.time}</td>
-                    <td><span class="badge-ok">حاضر</span></td>
-                  </tr>`;
-              }).join("")
-            : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا توجد بيانات حضور في هذا التاريخ</td></tr>`;
-        }
-
-        const absentBody = document.getElementById("absent-body");
-        if (absentBody) {
-          absentBody.innerHTML = absentList.length
-            ? absentList.map((name, i) => `
-                <tr>
-                  <td>${i + 1}</td>
-                  <td><strong>${name}</strong></td>
-                  <td><span class="badge-abs">غائب</span></td>
-                </tr>`).join("")
-            : `<tr><td colspan="3" style="text-align:center;color:var(--muted);">لا توجد بيانات غياب في هذا التاريخ</td></tr>`;
-        }
+        if (sPresent) sPresent.textContent = presentMap.size;
+        if (sAbsent) sAbsent.textContent = absentSet.size;
 
         let totalAbsDays = 0;
         let totalWeekLates = 0;
@@ -914,33 +911,69 @@
         if (sWeekLates) sWeekLates.textContent = totalWeekLates;
 
         const searchEl = document.getElementById("search-box");
+        const filterEl = document.getElementById("status-filter");
         const q = norm(searchEl ? searchEl.value : "");
-        const visible = db.people.filter((p) => !q || norm(p.name).includes(q));
+        const filterVal = filterEl ? filterEl.value : "all";
+
+        const rows = db.people
+          .map((p) => {
+            const n = norm(p.name);
+            const presObj = presentMap.get(n);
+            const isPresent = Boolean(presObj);
+            const isAbsent = !isPresent && absentSet.has(n);
+            const abs = db.absences[p.name] || [];
+            const lates = db.lates[p.name] || [];
+            const sourceName = (presObj && presObj.sourceName) || p.sourceName || "";
+            return {
+              name: p.name,
+              sourceName,
+              isPresent,
+              isAbsent,
+              punchTime: presObj ? presObj.time : "—",
+              abs,
+              lates
+            };
+          })
+          .filter((item) => {
+            if (q && !norm(item.name).includes(q) && !norm(item.sourceName).includes(q)) return false;
+            if (filterVal === "present") return item.isPresent;
+            if (filterVal === "absent") return item.isAbsent;
+            if (filterVal === "late") return item.lates.length > 0;
+            return true;
+          });
 
         const summaryBody = document.getElementById("summary-body");
         if (summaryBody) {
-          summaryBody.innerHTML = visible.length
-            ? visible.map((p, i) => {
-                const abs = db.absences[p.name] || [];
-                const lates = db.lates[p.name] || [];
-                const safeName = p.name.replace(/'/g, "\\'");
-                const absChips = abs.length
-                  ? abs.map((d) => `<span class="badge-abs" style="margin:1px;">${d} <button type="button" class="mini-btn" onclick="removeAbsence('${safeName}','${d}')">×</button></span>`).join(" ")
+          summaryBody.innerHTML = rows.length
+            ? rows.map((item, i) => {
+                const sub = item.sourceName && norm(item.sourceName) !== norm(item.name)
+                  ? `<span class="match-tag">مقروء: ${item.sourceName}</span>`
+                  : "";
+                const dayBadge = item.isPresent
+                  ? `<span class="badge-ok">حاضر</span>`
+                  : item.isAbsent
+                  ? `<span class="badge-abs">غائب</span>`
                   : `<span style="color:var(--muted)">—</span>`;
-                const lateText = lates.length
-                  ? lates.map((l) => `${l.date} (${l.time} / +${l.mins}د)`).join("، ")
+                const safeName = item.name.replace(/'/g, "\\'");
+                const absChips = item.abs.length
+                  ? item.abs.map((d) => `<span class="badge-abs" style="margin:1px;">${d} <button type="button" class="mini-btn" onclick="removeAbsence('${safeName}','${d}')">×</button></span>`).join(" ")
+                  : `<span style="color:var(--muted)">—</span>`;
+                const lateText = item.lates.length
+                  ? item.lates.map((l) => `${l.date} (${l.time} / +${l.mins}د)`).join("، ")
                   : "لا يوجد";
                 return `
                   <tr>
                     <td>${i + 1}</td>
-                    <td><strong>${p.name}</strong></td>
-                    <td><strong>${abs.length}</strong></td>
+                    <td><strong>${item.name}</strong>${sub}</td>
+                    <td>${dayBadge}</td>
+                    <td>${item.punchTime}</td>
+                    <td><strong>${item.abs.length}</strong></td>
                     <td>${absChips}</td>
-                    <td>${lates.length ? `<span class="badge-late">${lates.length}</span>` : `<span class="badge-ok">0</span>`}</td>
+                    <td>${item.lates.length ? `<span class="badge-late">${item.lates.length}</span>` : `<span class="badge-ok">0</span>`}</td>
                     <td style="color:var(--muted);font-size:0.78rem;">${lateText}</td>
                   </tr>`;
               }).join("")
-            : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">ارفع ملف كشف البصمة ليتم قراءته ومطابقته وعرضه تلقائياً</td></tr>`;
+            : `<tr><td colspan="8" style="text-align:center;color:var(--muted);">ارفع ملف إكسل أو PDF ليتم قراءته ومطابقة الأسماء وعرض السجل تلقائياً</td></tr>`;
         }
       }
 
@@ -958,9 +991,7 @@
           const detailsEl = document.getElementById("paste-details");
           if (detailsEl) detailsEl.open = true;
           setStatus(
-            sourceLabel === "pdf"
-              ? "تعذر استخراج نص عربي واضح من هذا الملف. افتح قسم «النص المستخرج / لصق نص يدوي» لمراجعة الناتج أو لصق النص."
-              : "لم يتم العثور على أسماء واضحة في المحتوى المدخل.",
+            "تعذر استخراج سجلات واضحة من الملف. افتح قسم «النص المستخرج / لصق نص يدوي» لمراجعة الناتج أو لصق النص.",
             true
           );
           return;
@@ -994,16 +1025,16 @@
         }
 
         for (const d of datesInFile) {
-          const present = new Set(getPresentForDate(d).map((x) => norm(x.name)));
+          const presentMap = getPresentMapForDate(d);
           db.people.forEach((p) => {
-            if (!present.has(norm(p.name))) addAbsence(p.name, d);
+            if (!presentMap.has(norm(p.name))) addAbsence(p.name, d);
           });
         }
 
         render();
         await pushToMongo();
         setStatus(
-          `تمت قراءة الملف (${records.length} سجل بتاريخ ${detectedDate}) ومطابقة ${fuzzyMatchedCount} اسم مع كشف الموقع وحفظها على MongoDB.`
+          `تمت قراءة الملف (${sourceLabel.toUpperCase()} / ${records.length} سجل بتاريخ ${detectedDate}) ومطابقة ${fuzzyMatchedCount} اسم مع كشف الموقع وتحديث السجل.`
         );
       }
 
@@ -1012,10 +1043,14 @@
         setStatus(`جارٍ قراءة الملف ومطابقة الأسماء: ${file.name}...`);
         const fallbackDateEl = document.getElementById("target-date");
         const fallbackDate = (fallbackDateEl && fallbackDateEl.value) || new Date().toISOString().slice(0, 10);
-        const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+        const lowerName = String(file.name || "").toLowerCase();
+        const isExcel = /\.(xlsx|xls|csv|tsv)$/i.test(lowerName) || /spreadsheet|excel|csv/i.test(file.type || "");
+        const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(lowerName);
         let lines = [];
 
-        if (isPdf) {
+        if (isExcel) {
+          lines = await extractExcelLines(file);
+        } else if (isPdf) {
           lines = await extractPdfLines(file);
         } else {
           const text = await file.text();
@@ -1034,7 +1069,7 @@
           rawBox.value = lines.join("\n");
         }
 
-        await ingestLines(lines, fallbackDate, isPdf ? "pdf" : "text");
+        await ingestLines(lines, fallbackDate, isExcel ? "excel" : isPdf ? "pdf" : "text");
       }
 
       function init() {
@@ -1094,7 +1129,9 @@
         });
 
         const searchBox = document.getElementById("search-box");
+        const statusFilter = document.getElementById("status-filter");
         if (searchBox) searchBox.addEventListener("input", render);
+        if (statusFilter) statusFilter.addEventListener("change", render);
 
         loadCache();
         render();
