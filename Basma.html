@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سجل الحضور والغياب والتأخيرات</title>
+  <title>كشوف الحضور والغياب والتأخيرات وسجل التأخيرات الأسبوعي</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -31,7 +31,7 @@
       direction: rtl;
       text-align: right;
     }
-    .app { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .app { max-width: 1260px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     .top-bar {
       background: var(--primary);
       color: #fff;
@@ -99,6 +99,7 @@
     .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; text-align: center; }
     .stat .num { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
     .stat .lbl { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+    .sheets-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; }
     .section-title {
       font-size: 0.98rem;
       font-weight: 800;
@@ -109,6 +110,15 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
+    }
+    .count-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
     }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.84rem; background: #fff; }
@@ -127,7 +137,7 @@
 <body>
   <div class="app">
     <header class="top-bar">
-      <h1>سجل الحضور والغياب والتأخيرات</h1>
+      <h1>كشوف الحضور والغياب والتأخيرات وسجل التأخيرات الأسبوعي</h1>
       <div class="live-pill">
         <span id="live-dot" class="dot"></span>
         <span id="live-text">MongoDB 24/7 متصل</span>
@@ -163,7 +173,7 @@
           title="اختر ملف إكسل أو PDF"
         />
         <strong>اضغط هنا أو اسحب ملف الكشف (XLSX / XLS / CSV / PDF / TXT / HTML)</strong>
-        <span>يقرأ ملفات الإكسل و PDF فور رفعها ويطابق الأسماء مع كشف الموقع ويحدّث السجل تلقائياً</span>
+        <span>يقرأ ملفات الإكسل و PDF فور رفعها ويطابق الأسماء مع كشف الموقع ويحدّث الكشوف والسجل تلقائياً</span>
       </div>
       <div id="pdf-status" class="status-note"></div>
 
@@ -188,26 +198,86 @@
         <div class="lbl">الغياب في التاريخ المحدد</div>
       </div>
       <div class="stat">
-        <div class="num" id="s-total-abs-days" style="color:var(--danger)">0</div>
-        <div class="lbl">إجمالي أيام الغياب المحفوظة</div>
+        <div class="num" id="s-late-today" style="color:var(--warn)">0</div>
+        <div class="lbl">متأخرو التاريخ المحدد</div>
       </div>
       <div class="stat">
         <div class="num" id="s-week-lates" style="color:var(--warn)">0</div>
-        <div class="lbl">تأخيرات الأسبوع</div>
+        <div class="lbl">إجمالي تأخيرات الأسبوع</div>
       </div>
     </section>
 
-    <!-- قسم السجل وحده -->
-    <section class="card" id="register-section">
+    <!-- 1. كشف الحضور مستقل + 2. كشف الغياب مستقل -->
+    <section class="sheets-grid">
+      <div class="card" id="present-sheet">
+        <div class="section-title">
+          <span>كشف الحضور بتاريخ <span id="lbl-present-date">—</span></span>
+          <span class="count-pill" id="cnt-present">0</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الاسم</th>
+                <th>وقت البصمة</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="present-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="absent-sheet">
+        <div class="section-title">
+          <span>كشف الغياب بتاريخ <span id="lbl-absent-date">—</span></span>
+          <span class="count-pill" id="cnt-absent">0</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الاسم</th>
+                <th>إجمالي أيام الغياب</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="absent-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. كشف المتأخرين مستقل -->
+    <section class="card" id="late-today-sheet">
       <div class="section-title">
-        <span>سجل الحضور والغياب والتأخيرات (<span id="lbl-target-date">—</span>)</span>
+        <span>كشف المتأخرين بتاريخ <span id="lbl-late-today-date">—</span></span>
+        <span class="count-pill" id="cnt-late-today">0</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>الاسم</th>
+              <th>وقت البصمة</th>
+              <th>مدة التأخير</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody id="late-today-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. سجل المتأخرين أسبوعياً مستقل -->
+    <section class="card" id="weekly-late-register">
+      <div class="section-title">
+        <span>سجل المتأخرين أسبوعياً (من <span id="lbl-week-start">—</span> إلى <span id="lbl-week-end">—</span>)</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <select id="status-filter">
-            <option value="all">كل الأسماء</option>
-            <option value="present">الحاضرون في التاريخ المحدد</option>
-            <option value="absent">الغائبون في التاريخ المحدد</option>
-            <option value="late">المتأخرون في الأسبوع</option>
-          </select>
+          <span class="count-pill" id="cnt-weekly-late-people">0</span>
           <input type="text" id="search-box" placeholder="ابحث بالاسم..." style="min-width:210px;" />
         </div>
       </div>
@@ -217,15 +287,12 @@
             <tr>
               <th>#</th>
               <th>الاسم</th>
-              <th>حالة اليوم</th>
-              <th>وقت البصمة</th>
-              <th>أيام الغياب</th>
-              <th>تواريخ الغياب</th>
-              <th>تأخيرات الأسبوع</th>
-              <th>تفاصيل التأخيرات</th>
+              <th>عدد تأخيرات الأسبوع</th>
+              <th>إجمالي دقائق التأخير</th>
+              <th>تفاصيل أيام وساعات التأخير</th>
             </tr>
           </thead>
-          <tbody id="summary-body"></tbody>
+          <tbody id="weekly-late-body"></tbody>
         </table>
       </div>
     </section>
@@ -238,7 +305,7 @@
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v10";
+      const LOCAL_KEY = "abs_late_247_clean_v11";
       const XLSX_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
       const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
@@ -289,7 +356,8 @@
             dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
           }
         }
-        return 1 - dp[m][n] / Math.max(m, n);
+        const dist = dp[m][n];
+        return 1 - dist / Math.max(m, n);
       }
 
       function tokenOverlapScore(a, b) {
@@ -418,6 +486,13 @@
         const d = new Date(dateStr + "T00:00:00");
         if (isNaN(d.getTime())) return dateStr;
         d.setDate(d.getDate() - d.getDay());
+        return d.toISOString().slice(0, 10);
+      }
+
+      function addDays(dateStr, days) {
+        const d = new Date(dateStr + "T00:00:00");
+        if (isNaN(d.getTime())) return dateStr;
+        d.setDate(d.getDate() + days);
         return d.toISOString().slice(0, 10);
       }
 
@@ -718,14 +793,7 @@
         }
       }
 
-      window.removeAbsence = function (personName, dateStr) {
-        if (!Array.isArray(db.absences[personName])) return;
-        db.absences[personName] = db.absences[personName].filter((d) => d !== dateStr);
-        render();
-        scheduleAutoSave();
-      };
-
-      function getPresentMapForDate(dateStr) {
+      function getPresentListForDate(dateStr) {
         const map = new Map();
         for (const p of db.punches) {
           if (p.date !== dateStr) continue;
@@ -737,22 +805,28 @@
             map.set(key, { name: p.person, sourceName: p.sourceName || "", time: p.time || "—" });
           }
         }
-        return map;
+        return Array.from(map.values());
       }
 
-      function getAbsentSetForDate(dateStr, presentMap) {
-        const set = new Set();
-        const hasAnyDataOnDate = presentMap.size > 0 || db.people.some((p) => Array.isArray(db.absences[p.name]) && db.absences[p.name].includes(dateStr));
-        if (!hasAnyDataOnDate) return set;
+      function getAbsentListForDate(dateStr, presentList) {
+        const presentSet = new Set(presentList.map((x) => norm(x.name)));
+        const hasAnyDataOnDate =
+          presentList.length > 0 ||
+          db.people.some((p) => Array.isArray(db.absences[p.name]) && db.absences[p.name].includes(dateStr));
+        if (!hasAnyDataOnDate) return [];
 
-        for (const p of db.people) {
-          const n = norm(p.name);
-          if (!presentMap.has(n)) {
+        return db.people
+          .filter((p) => {
+            const n = norm(p.name);
+            if (presentSet.has(n)) return false;
             const explicitAbs = Array.isArray(db.absences[p.name]) && db.absences[p.name].includes(dateStr);
-            if (explicitAbs || presentMap.size > 0) set.add(n);
-          }
-        }
-        return set;
+            return explicitAbs || presentList.length > 0;
+          })
+          .map((p) => ({
+            name: p.name,
+            sourceName: p.sourceName || "",
+            totalAbsDays: (db.absences[p.name] || []).length
+          }));
       }
 
       function computeLates() {
@@ -882,98 +956,149 @@
         autoSaveTimer = setTimeout(() => { pushToMongo(); }, 150);
       }
 
+      function formatNameCell(name, sourceName) {
+        const sub = sourceName && norm(sourceName) !== norm(name)
+          ? `<span class="match-tag">مقروء: ${sourceName}</span>`
+          : "";
+        return `<strong>${name}</strong>${sub}`;
+      }
+
       function render() {
         computeLates();
         const targetDateEl = document.getElementById("target-date");
+        const weekStartEl = document.getElementById("week-start");
         const targetDate = targetDateEl ? targetDateEl.value : "";
+        const weekStart = weekStartEl ? weekStartEl.value : "";
+        const weekEnd = weekStart ? addDays(weekStart, 6) : "";
 
-        const lblTarget = document.getElementById("lbl-target-date");
-        if (lblTarget) lblTarget.textContent = targetDate || "—";
+        ["lbl-present-date", "lbl-absent-date", "lbl-late-today-date"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = targetDate || "—";
+        });
+        const lblWStart = document.getElementById("lbl-week-start");
+        const lblWEnd = document.getElementById("lbl-week-end");
+        if (lblWStart) lblWStart.textContent = weekStart || "—";
+        if (lblWEnd) lblWEnd.textContent = weekEnd || "—";
 
-        const presentMap = getPresentMapForDate(targetDate);
-        const absentSet = getAbsentSetForDate(targetDate, presentMap);
+        const presentList = getPresentListForDate(targetDate);
+        const absentList = getAbsentListForDate(targetDate, presentList);
+
+        const lateTodayList = [];
+        const weeklyLateRows = [];
+        let totalWeekLates = 0;
+
+        for (const p of db.people) {
+          const lates = Array.isArray(db.lates[p.name]) ? db.lates[p.name] : [];
+          totalWeekLates += lates.length;
+
+          const todayLate = lates.find((l) => l.date === targetDate);
+          if (todayLate) {
+            lateTodayList.push({
+              name: p.name,
+              sourceName: p.sourceName || "",
+              time: todayLate.time,
+              mins: todayLate.mins
+            });
+          }
+
+          if (lates.length > 0) {
+            const totalMins = lates.reduce((acc, item) => acc + (Number(item.mins) || 0), 0);
+            weeklyLateRows.push({
+              name: p.name,
+              sourceName: p.sourceName || "",
+              count: lates.length,
+              totalMins,
+              details: lates
+            });
+          }
+        }
 
         const sPresent = document.getElementById("s-present-today");
         const sAbsent = document.getElementById("s-absent-today");
-        if (sPresent) sPresent.textContent = presentMap.size;
-        if (sAbsent) sAbsent.textContent = absentSet.size;
-
-        let totalAbsDays = 0;
-        let totalWeekLates = 0;
-        db.people.forEach((p) => {
-          totalAbsDays += (db.absences[p.name] || []).length;
-          totalWeekLates += (db.lates[p.name] || []).length;
-        });
-
-        const sTotalAbs = document.getElementById("s-total-abs-days");
+        const sLateToday = document.getElementById("s-late-today");
         const sWeekLates = document.getElementById("s-week-lates");
-        if (sTotalAbs) sTotalAbs.textContent = totalAbsDays;
+        if (sPresent) sPresent.textContent = presentList.length;
+        if (sAbsent) sAbsent.textContent = absentList.length;
+        if (sLateToday) sLateToday.textContent = lateTodayList.length;
         if (sWeekLates) sWeekLates.textContent = totalWeekLates;
 
+        const cntPresent = document.getElementById("cnt-present");
+        const cntAbsent = document.getElementById("cnt-absent");
+        const cntLateToday = document.getElementById("cnt-late-today");
+        if (cntPresent) cntPresent.textContent = presentList.length;
+        if (cntAbsent) cntAbsent.textContent = absentList.length;
+        if (cntLateToday) cntLateToday.textContent = lateTodayList.length;
+
+        // 1. كشف الحضور المستقل
+        const presentBody = document.getElementById("present-body");
+        if (presentBody) {
+          presentBody.innerHTML = presentList.length
+            ? presentList.map((item, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td>${formatNameCell(item.name, item.sourceName)}</td>
+                  <td>${item.time}</td>
+                  <td><span class="badge-ok">حاضر</span></td>
+                </tr>`).join("")
+            : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا يوجد حضور مسجل في هذا التاريخ</td></tr>`;
+        }
+
+        // 2. كشف الغياب المستقل
+        const absentBody = document.getElementById("absent-body");
+        if (absentBody) {
+          absentBody.innerHTML = absentList.length
+            ? absentList.map((item, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td>${formatNameCell(item.name, item.sourceName)}</td>
+                  <td><strong>${item.totalAbsDays}</strong></td>
+                  <td><span class="badge-abs">غائب</span></td>
+                </tr>`).join("")
+            : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا يوجد غياب مسجل في هذا التاريخ</td></tr>`;
+        }
+
+        // 3. كشف المتأخرين المستقل
+        const lateTodayBody = document.getElementById("late-today-body");
+        if (lateTodayBody) {
+          lateTodayBody.innerHTML = lateTodayList.length
+            ? lateTodayList.map((item, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td>${formatNameCell(item.name, item.sourceName)}</td>
+                  <td>${item.time}</td>
+                  <td><span class="badge-late">+${item.mins} دقيقة</span></td>
+                  <td><span class="badge-late">متأخر</span></td>
+                </tr>`).join("")
+            : `<tr><td colspan="5" style="text-align:center;color:var(--muted);">لا يوجد متأخرون في التاريخ المحدد</td></tr>`;
+        }
+
+        // 4. سجل المتأخرين أسبوعياً المستقل
         const searchEl = document.getElementById("search-box");
-        const filterEl = document.getElementById("status-filter");
         const q = norm(searchEl ? searchEl.value : "");
-        const filterVal = filterEl ? filterEl.value : "all";
+        const filteredWeekly = weeklyLateRows.filter(
+          (row) => !q || norm(row.name).includes(q) || norm(row.sourceName).includes(q)
+        );
 
-        const rows = db.people
-          .map((p) => {
-            const n = norm(p.name);
-            const presObj = presentMap.get(n);
-            const isPresent = Boolean(presObj);
-            const isAbsent = !isPresent && absentSet.has(n);
-            const abs = db.absences[p.name] || [];
-            const lates = db.lates[p.name] || [];
-            const sourceName = (presObj && presObj.sourceName) || p.sourceName || "";
-            return {
-              name: p.name,
-              sourceName,
-              isPresent,
-              isAbsent,
-              punchTime: presObj ? presObj.time : "—",
-              abs,
-              lates
-            };
-          })
-          .filter((item) => {
-            if (q && !norm(item.name).includes(q) && !norm(item.sourceName).includes(q)) return false;
-            if (filterVal === "present") return item.isPresent;
-            if (filterVal === "absent") return item.isAbsent;
-            if (filterVal === "late") return item.lates.length > 0;
-            return true;
-          });
+        const cntWeeklyPeople = document.getElementById("cnt-weekly-late-people");
+        if (cntWeeklyPeople) cntWeeklyPeople.textContent = filteredWeekly.length;
 
-        const summaryBody = document.getElementById("summary-body");
-        if (summaryBody) {
-          summaryBody.innerHTML = rows.length
-            ? rows.map((item, i) => {
-                const sub = item.sourceName && norm(item.sourceName) !== norm(item.name)
-                  ? `<span class="match-tag">مقروء: ${item.sourceName}</span>`
-                  : "";
-                const dayBadge = item.isPresent
-                  ? `<span class="badge-ok">حاضر</span>`
-                  : item.isAbsent
-                  ? `<span class="badge-abs">غائب</span>`
-                  : `<span style="color:var(--muted)">—</span>`;
-                const safeName = item.name.replace(/'/g, "\\'");
-                const absChips = item.abs.length
-                  ? item.abs.map((d) => `<span class="badge-abs" style="margin:1px;">${d} <button type="button" class="mini-btn" onclick="removeAbsence('${safeName}','${d}')">×</button></span>`).join(" ")
-                  : `<span style="color:var(--muted)">—</span>`;
-                const lateText = item.lates.length
-                  ? item.lates.map((l) => `${l.date} (${l.time} / +${l.mins}د)`).join("، ")
-                  : "لا يوجد";
+        const weeklyLateBody = document.getElementById("weekly-late-body");
+        if (weeklyLateBody) {
+          weeklyLateBody.innerHTML = filteredWeekly.length
+            ? filteredWeekly.map((row, i) => {
+                const detailText = row.details
+                  .map((d) => `${d.date} (${d.time} / +${d.mins}د)`)
+                  .join("، ");
                 return `
                   <tr>
                     <td>${i + 1}</td>
-                    <td><strong>${item.name}</strong>${sub}</td>
-                    <td>${dayBadge}</td>
-                    <td>${item.punchTime}</td>
-                    <td><strong>${item.abs.length}</strong></td>
-                    <td>${absChips}</td>
-                    <td>${item.lates.length ? `<span class="badge-late">${item.lates.length}</span>` : `<span class="badge-ok">0</span>`}</td>
-                    <td style="color:var(--muted);font-size:0.78rem;">${lateText}</td>
+                    <td>${formatNameCell(row.name, row.sourceName)}</td>
+                    <td><span class="badge-late">${row.count}</span></td>
+                    <td><strong>${row.totalMins} دقيقة</strong></td>
+                    <td style="color:var(--muted);font-size:0.8rem;">${detailText}</td>
                   </tr>`;
               }).join("")
-            : `<tr><td colspan="8" style="text-align:center;color:var(--muted);">ارفع ملف إكسل أو PDF ليتم قراءته ومطابقة الأسماء وعرض السجل تلقائياً</td></tr>`;
+            : `<tr><td colspan="5" style="text-align:center;color:var(--muted);">لا يوجد متأخرون مسجلون في الأسبوع المحدد</td></tr>`;
         }
       }
 
@@ -1025,16 +1150,17 @@
         }
 
         for (const d of datesInFile) {
-          const presentMap = getPresentMapForDate(d);
+          const presentList = getPresentListForDate(d);
+          const presentSet = new Set(presentList.map((x) => norm(x.name)));
           db.people.forEach((p) => {
-            if (!presentMap.has(norm(p.name))) addAbsence(p.name, d);
+            if (!presentSet.has(norm(p.name))) addAbsence(p.name, d);
           });
         }
 
         render();
         await pushToMongo();
         setStatus(
-          `تمت قراءة الملف (${sourceLabel.toUpperCase()} / ${records.length} سجل بتاريخ ${detectedDate}) ومطابقة ${fuzzyMatchedCount} اسم مع كشف الموقع وتحديث السجل.`
+          `تمت قراءة الملف (${sourceLabel.toUpperCase()} / ${records.length} سجل بتاريخ ${detectedDate}) ومطابقة ${fuzzyMatchedCount} اسم مع كشف الموقع وتحديث الكشوف والسجل.`
         );
       }
 
@@ -1129,9 +1255,7 @@
         });
 
         const searchBox = document.getElementById("search-box");
-        const statusFilter = document.getElementById("status-filter");
         if (searchBox) searchBox.addEventListener("input", render);
-        if (statusFilter) statusFilter.addEventListener("change", render);
 
         loadCache();
         render();
