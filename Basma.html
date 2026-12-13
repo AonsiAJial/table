@@ -304,11 +304,16 @@
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v12";
+      const LOCAL_KEY = "abs_late_247_clean_v13";
       const XLSX_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
       const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
-      // dailyLatesByTeacher: { [teacherName]: { [dateStr]: { date, checkInTime, lateMinutes, workStartTime, graceMinutes } } }
+      // الأسماء الأساسية المعتمدة في الكشف
+      const CORE_ROSTER_NAMES = [
+        "محمد فريد خليل الفيومي",
+        "محمد خير محمد المصري"
+      ];
+
       let db = {
         people: [],
         punches: [],
@@ -404,7 +409,17 @@
         return Math.min(1, lev * 0.42 + tok * 0.58 + prefixBonus);
       }
 
+      function ensureCorePeopleInDb() {
+        for (const coreName of CORE_ROSTER_NAMES) {
+          const exists = db.people.some((p) => norm(p && p.name) === norm(coreName));
+          if (!exists) {
+            db.people.push({ name: coreName });
+          }
+        }
+      }
+
       function rebuildRosterFromDoc(docData) {
+        ensureCorePeopleInDb();
         const namesSet = new Map();
         const addCandidate = (val) => {
           if (typeof val !== "string") return;
@@ -414,6 +429,8 @@
             if (!namesSet.has(key)) namesSet.set(key, cleaned);
           }
         };
+
+        CORE_ROSTER_NAMES.forEach((c) => addCandidate(c));
 
         if (Array.isArray(db.people)) {
           db.people.forEach((p) => addCandidate(p && p.name ? p.name : ""));
@@ -566,18 +583,15 @@
         return fallback;
       }
 
-      // Extracts the entry/check-in punch time from a row/line
       function extractEntryTime(line) {
         const s = normalizePresentationForms(line);
 
-        // 1. Explicit entry/check-in markers if present
         const labeledEntry = s.match(/(?:دخول|حضور|بصمة\s*الدخول|وقت\s*الدخول|entry|in|check[\s_-]*in)\s*[:：|-]?\s*(\d{1,2}:\d{2}(?::\d{2})?)(?:\s*(am|pm|ص|م|صباحا|مساء))?/i);
         if (labeledEntry) {
           const formatted = normalizeTime24(labeledEntry[1].split(":")[0], labeledEntry[1].split(":")[1], labeledEntry[2] || "");
           if (formatted) return formatted;
         }
 
-        // 2. Collect all valid HH:MM times in the line (excluding HH:MM:SS seconds or pure date/duration)
         const matches = Array.from(s.matchAll(/\b(\d{1,2}):(\d{2})(?::\d{2})?\b(?:\s*(am|pm|ص|م|صباحا|مساء))?/gi));
         const validTimes = [];
         for (const m of matches) {
@@ -589,7 +603,6 @@
         }
         if (!validTimes.length) return "";
 
-        // 3. Morning / earliest entry punch (04:00 - 13:59 prioritized if multiple punches exist on same line)
         const morningTimes = validTimes.filter((x) => x.mins !== null && x.mins >= 240 && x.mins <= 839);
         if (morningTimes.length) {
           morningTimes.sort((a, b) => a.mins - b.mins);
@@ -820,6 +833,7 @@
       }
 
       function ensurePerson(rawName) {
+        ensureCorePeopleInDb();
         const resolved = resolveClosestRosterName(rawName);
         const finalName = (resolved.canonical || rawName || "").trim();
         if (!finalName) return { name: null, resolved };
@@ -843,8 +857,8 @@
         }
       }
 
-      // Computes and stores daily check-in lates per teacher & date, then aggregates weekly lates
       function computeAndStoreLates() {
+        ensureCorePeopleInDb();
         const startEl = document.getElementById("work-start");
         const graceEl = document.getElementById("grace-min");
         const weekEl = document.getElementById("week-start");
@@ -860,7 +874,6 @@
           db.dailyLates = {};
         }
 
-        // Earliest check-in punch per teacher per day across all stored punches
         const earliestCheckInByTeacherDay = new Map();
         for (const p of db.punches) {
           const tStr = p.checkInTime || p.time;
@@ -878,7 +891,6 @@
           }
         }
 
-        // Calculate daily late minutes for each teacher & date and save in db.dailyLates
         for (const entry of earliestCheckInByTeacherDay.values()) {
           const teacher = entry.teacherName;
           if (!db.dailyLates[teacher] || typeof db.dailyLates[teacher] !== "object") {
@@ -898,7 +910,6 @@
           }
         }
 
-        // Build weekly late list per teacher for the selected week (Sunday..Saturday)
         const weeklyLatesObj = {};
         db.people.forEach((p) => { weeklyLatesObj[p.name] = []; });
 
@@ -975,7 +986,10 @@
       function loadCache() {
         try {
           const raw = localStorage.getItem(LOCAL_KEY);
-          if (!raw) return;
+          if (!raw) {
+            ensureCorePeopleInDb();
+            return;
+          }
           const parsed = JSON.parse(raw);
           const p = parsed.db || parsed;
           db = {
@@ -988,7 +1002,9 @@
           if (Array.isArray(parsed.rosterNames)) rosterNames = parsed.rosterNames;
           if (parsed.matchedAliases && typeof parsed.matchedAliases === "object") matchedAliases = parsed.matchedAliases;
           rebuildRosterFromDoc(null);
-        } catch (e) {}
+        } catch (e) {
+          ensureCorePeopleInDb();
+        }
       }
 
       async function pushToMongo() {
@@ -1049,6 +1065,8 @@
             setConnectionBadge(true, "MongoDB 24/7 متصل");
           }
         } catch (e) {
+          ensureCorePeopleInDb();
+          render();
           setConnectionBadge(false, "محاولة اتصال بـ MongoDB...");
         } finally {
           isSyncing = false;
@@ -1134,7 +1152,6 @@
         if (cntAbsent) cntAbsent.textContent = absentList.length;
         if (cntLateToday) cntLateToday.textContent = lateTodayList.length;
 
-        // 1. كشف الحضور مستقل
         const presentBody = document.getElementById("present-body");
         if (presentBody) {
           presentBody.innerHTML = presentList.length
@@ -1148,7 +1165,6 @@
             : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا يوجد حضور مسجل في هذا التاريخ</td></tr>`;
         }
 
-        // 2. كشف الغياب مستقل
         const absentBody = document.getElementById("absent-body");
         if (absentBody) {
           absentBody.innerHTML = absentList.length
@@ -1162,7 +1178,6 @@
             : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا يوجد غياب مسجل في هذا التاريخ</td></tr>`;
         }
 
-        // 3. كشف المتأخرين مستقل
         const lateTodayBody = document.getElementById("late-today-body");
         if (lateTodayBody) {
           lateTodayBody.innerHTML = lateTodayList.length
@@ -1177,7 +1192,6 @@
             : `<tr><td colspan="5" style="text-align:center;color:var(--muted);">لا يوجد متأخرون في التاريخ المحدد</td></tr>`;
         }
 
-        // 4. سجل المتأخرين أسبوعياً مستقل
         const searchEl = document.getElementById("search-box");
         const q = norm(searchEl ? searchEl.value : "");
         const filteredWeekly = weeklyLateRows.filter(
