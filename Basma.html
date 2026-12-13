@@ -168,7 +168,7 @@
       <div id="pdf-status" class="status-note"></div>
 
       <details class="paste-box">
-        <summary>لصق نص يدوي أو مراجعة النص المستخرج عند الحاجة</summary>
+        <summary>النص المستخرج / لصق نص يدوي عند الحاجة</summary>
         <div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
           <textarea id="raw-text-input" placeholder="يُملأ تلقائياً بعد رفع الملف أو يمكنك لصق نص الكشف هنا..."></textarea>
           <div>
@@ -265,7 +265,7 @@
       "use strict";
 
       const MONGO_ENDPOINT = "https://table-3-spmr.onrender.com/api/schedule/main_school_2026_2027";
-      const LOCAL_KEY = "abs_late_247_clean_v6";
+      const LOCAL_KEY = "abs_late_247_clean_v7";
       const PDFJS_LEGACY_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 
       let db = { people: [], punches: [], absences: {}, lates: {} };
@@ -323,7 +323,6 @@
       function detectReportDate(lines, fallback) {
         for (const line of lines) {
           const txt = String(line || "");
-          // استبعاد أسطر "وقت الاعداد" واختيار تاريخ الكشف الفعلي
           if (/وقت الاعداد|وقت الإعداد/i.test(txt)) continue;
           const m = txt.match(/(?:التاريخ|من)\s*[:：]?\s*(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})/i);
           if (m) return parseDate(m[1], fallback);
@@ -362,64 +361,112 @@
         return candidate;
       }
 
-      async function ensurePdfLibLoaded() {
+      async function tryLoadPdfJs() {
         if (window.pdfjsLib && typeof window.pdfjsLib.getDocument === "function") {
           return window.pdfjsLib;
         }
-        await new Promise((resolve, reject) => {
-          const existing = document.querySelector('script[data-pdfjs-fallback="1"]');
-          if (existing) {
-            existing.addEventListener("load", () => resolve(), { once: true });
-            existing.addEventListener("error", () => reject(new Error("تعذر تحميل مكتبة قراءة PDF")), { once: true });
-            return;
+        try {
+          await new Promise((resolve, reject) => {
+            const existing = document.querySelector('script[data-pdfjs-fallback="1"]');
+            if (existing) {
+              if (window.pdfjsLib) return resolve();
+              existing.addEventListener("load", () => resolve(), { once: true });
+              existing.addEventListener("error", () => reject(new Error("CDN failed")), { once: true });
+              return;
+            }
+            const script = document.createElement("script");
+            script.src = PDFJS_LEGACY_URL;
+            script.async = true;
+            script.dataset.pdfjsFallback = "1";
+            script.onload = () => resolve();
+            script.onerror = () => reject(new Error("CDN failed"));
+            document.head.appendChild(script);
+          });
+        } catch (e) {
+          return null;
+        }
+        return window.pdfjsLib && typeof window.pdfjsLib.getDocument === "function" ? window.pdfjsLib : null;
+      }
+
+      // قراءة احتياطية مباشرة من بنية PDF النصية دون الاعتماد على الإنترنت في حال تعذر تحميل PDF.js
+      function extractRawPdfStringsFallback(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const rawStr = new TextDecoder("latin1").decode(bytes);
+        const lines = [];
+        const literalMatches = rawStr.matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g);
+        const chunks = [];
+        for (const m of literalMatches) {
+          const decoded = m[1]
+            .replace(/\\n/g, " ")
+            .replace(/\\r/g, " ")
+            .replace(/\\\(/g, "(")
+            .replace(/\\\)/g, ")")
+            .trim();
+          if (decoded) chunks.push(decoded);
+        }
+        if (chunks.length) {
+          lines.push(chunks.join(" "));
+        }
+        // استخراج سلاسل UTF-16BE إن وجدت
+        try {
+          const utf16 = new TextDecoder("utf-16be").decode(bytes);
+          const arMatches = utf16.match(/[\u0600-\u06FF0-9:\s/.-]{5,}/g);
+          if (arMatches && arMatches.length) {
+            lines.push(arMatches.join("\n"));
           }
-          const script = document.createElement("script");
-          script.src = PDFJS_LEGACY_URL;
-          script.async = true;
-          script.dataset.pdfjsFallback = "1";
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error("تعذر تحميل مكتبة قراءة PDF من الشبكة"));
-          document.head.appendChild(script);
-        });
-        return window.pdfjsLib;
+        } catch (e) {}
+        return lines;
       }
 
       async function extractPdfLines(file) {
-        const pdfjsLib = await ensurePdfLibLoaded();
-        if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = "";
-
         const buf = await file.arrayBuffer();
-        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableWorker: true });
-        const pdf = await loadingTask.promise;
+        const pdfjsLib = await tryLoadPdfJs();
         const allLines = [];
 
-        for (let p = 1; p <= pdf.numPages; p++) {
-          const page = await pdf.getPage(p);
-          const content = await page.getTextContent();
-          const rowsMap = new Map();
+        if (pdfjsLib) {
+          if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = "";
+          const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableWorker: true });
+          const pdf = await loadingTask.promise;
 
-          for (const item of content.items) {
-            if (!item || typeof item.str !== "string") continue;
-            const text = item.str.trim();
-            if (!text) continue;
-            const yVal = item.transform && typeof item.transform[5] === "number" ? item.transform[5] : 0;
-            const xVal = item.transform && typeof item.transform[4] === "number" ? item.transform[4] : 0;
-            const yBucket = Math.round(yVal / 4) * 4;
-            if (!rowsMap.has(yBucket)) rowsMap.set(yBucket, []);
-            rowsMap.get(yBucket).push({ x: xVal, str: text });
-          }
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            const rowsMap = new Map();
+            const rawTokens = [];
 
-          const sortedY = Array.from(rowsMap.keys()).sort((a, b) => b - a);
-          for (const y of sortedY) {
-            const line = rowsMap
-              .get(y)
-              .sort((a, b) => b.x - a.x)
-              .map((i) => i.str)
-              .join(" ")
-              .replace(/\s+/g, " ")
-              .trim();
-            if (line) allLines.push(line);
+            for (const item of content.items) {
+              if (!item || typeof item.str !== "string") continue;
+              const text = item.str.trim();
+              if (!text) continue;
+              rawTokens.push(text);
+              const yVal = item.transform && typeof item.transform[5] === "number" ? item.transform[5] : 0;
+              const xVal = item.transform && typeof item.transform[4] === "number" ? item.transform[4] : 0;
+              const yBucket = Math.round(yVal / 4) * 4;
+              if (!rowsMap.has(yBucket)) rowsMap.set(yBucket, []);
+              rowsMap.get(yBucket).push({ x: xVal, str: text });
+            }
+
+            const sortedY = Array.from(rowsMap.keys()).sort((a, b) => b - a);
+            for (const y of sortedY) {
+              const line = rowsMap
+                .get(y)
+                .sort((a, b) => b.x - a.x)
+                .map((i) => i.str)
+                .join(" ")
+                .replace(/\s+/g, " ")
+                .trim();
+              if (line) allLines.push(line);
+            }
+
+            // إضافة تسلسل نص الصفحة كخط إضافي لضمان التقاط أي سطر لم يُجمّع بالإحداثيات
+            if (rawTokens.length) {
+              allLines.push(rawTokens.join(" "));
+            }
           }
+        }
+
+        if (!allLines.length) {
+          allLines.push(...extractRawPdfStringsFallback(buf));
         }
 
         return allLines;
@@ -437,6 +484,21 @@
           const timeMatches = Array.from(cleanLine.matchAll(/\b(\d{1,2}:\d{2})\b/g)).map((m) => m[1]);
           const time = timeMatches.length ? timeMatches[0] : "";
           const isAbsentLine = /غائب|غياب/i.test(cleanLine) && !time;
+
+          // محاولة مباشرة لمطابقة (رقم وزاري/معرف) + (الاسم) + (وقت HH:MM) داخل سطر مدمج
+          const inlineMatch = cleanLine.match(/\b\d{4,}\s+([\u0600-\u06FFa-zA-Z\s]{5,65}?)\s+(\d{1,2}:\d{2})\b/);
+          if (inlineMatch) {
+            const cand = cleanCandidateName(inlineMatch[1]);
+            if (cand) {
+              const t = inlineMatch[2];
+              const key = `${norm(cand)}||${date}||${t}||pres`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                records.push({ name: cand, date, time: t, explicitAbsent: false });
+              }
+              continue;
+            }
+          }
 
           let personName = cleanCandidateName(cleanLine);
           if (!personName) {
@@ -729,7 +791,7 @@
         if (!records.length) {
           setStatus(
             sourceLabel === "pdf"
-              ? "تم فتح ملف PDF ولكن لم يُعثر على نص واضح فيه (إذا كان الملف صورة ممسوحة ضوئياً، يرجى تصديره كـ PDF نصي)."
+              ? "تعذر استخراج نص عربي واضح من هذا الملف. تأكد من أن الملف نصي وليس صورة ممسوحة ضوئياً، أو افتحه وانسخ النص من قسم «النص المستخرج / لصق نص يدوي»."
               : "لم يتم العثور على أسماء واضحة في المحتوى المدخل.",
             true
           );
