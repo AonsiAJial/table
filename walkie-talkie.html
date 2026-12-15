@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>جهاز اللاسلكي المدرسي الفوري (PTT Walkie-Talkie)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --accent: #ef4444;
+      --accent-glow: rgba(239, 68, 68, 0.45);
+      --ok: #22c55e;
+      --rx: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #090d16 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+    .header {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 16px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .title-box h1 { font-size: 1.05rem; font-weight: 800; color: #fff; }
+    .title-box p { font-size: 0.75rem; color: var(--muted); }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .led { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .led.tx { background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .led.rx { background: var(--rx); box-shadow: 0 0 12px var(--rx); }
+    .led.off { background: #64748b; box-shadow: none; }
+
+    .device-card {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 18px;
+      padding: 14px;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    input[type="text"] {
+      flex: 1;
+      min-width: 150px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .btn-small {
+      background: #334155;
+      color: #fff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-small.active { background: #15803d; }
+
+    .ptt-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 10px;
+      gap: 16px;
+    }
+    .radio-screen {
+      width: 100%;
+      max-width: 420px;
+      background: #09131c;
+      border: 2px solid #1e3a5f;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+    }
+    .channel-tag { font-size: 0.75rem; color: #38bdf8; letter-spacing: 1px; font-weight: 700; }
+    .state-display { font-size: 1.15rem; font-weight: 800; margin: 6px 0; color: #e2e8f0; }
+    .sender-display { font-size: 0.85rem; color: #94a3b8; min-height: 20px; }
+
+    .ptt-btn {
+      width: 195px;
+      height: 195px;
+      border-radius: 50%;
+      border: 6px solid #334155;
+      background: radial-gradient(circle at 35% 35%, #475569, #1e293b);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.6), inset 0 2px 6px rgba(255, 255, 255, 0.15);
+      transition: transform 0.08s ease, box-shadow 0.12s ease, background 0.12s ease;
+      touch-action: none;
+    }
+    .ptt-btn svg { width: 52px; height: 52px; fill: currentColor; }
+    .ptt-btn span { font-size: 1rem; font-weight: 800; }
+    .ptt-btn small { font-size: 0.72rem; color: #cbd5e1; }
+    .ptt-btn.transmitting {
+      transform: scale(0.95);
+      border-color: #fca5a5;
+      background: radial-gradient(circle at 35% 35%, #ef4444, #991b1b);
+      box-shadow: 0 0 40px var(--accent-glow), inset 0 0 18px rgba(0, 0, 0, 0.4);
+    }
+    .ptt-btn.receiving {
+      border-color: #7dd3fc;
+      background: radial-gradient(circle at 35% 35%, #0284c7, #0c4a6e);
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.45);
+    }
+
+    .log-box {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 14px;
+      padding: 10px 14px;
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 0.78rem;
+    }
+    .log-item {
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .play-mini {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title-box">
+      <h1>جهاز اللاسلكي الفوري (PTT)</h1>
+      <p>بث صوتي مباشر لجميع الأجهزة المثبتة للتطبيق</p>
+    </div>
+    <div class="status-badge">
+      <span id="status-led" class="led"></span>
+      <span id="status-text">جاهز للاستقبال</span>
+    </div>
+  </div>
+
+  <div class="device-card">
+    <div class="row">
+      <input type="text" id="device-name" placeholder="اسم الجهاز أو المشرف (مثال: الإدارة / الطابق الأول)" />
+      <button type="button" id="btn-arm-audio" class="btn-small active">تفعيل السماعة 🔊</button>
+    </div>
+  </div>
+
+  <div class="ptt-stage">
+    <div class="radio-screen">
+      <div class="channel-tag">CH-01 • المدرسة • بث مباشر</div>
+      <div id="state-display" class="state-display">في وضع الاستماع التلقائي</div>
+      <div id="sender-display" class="sender-display">اضغط مع الاستمرار على الزر للتحدث</div>
+    </div>
+
+    <button type="button" id="ptt-button" class="ptt-btn" aria-label="اضغط للتحدث">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/>
+      </svg>
+      <span id="ptt-label">اضغط للتحدث</span>
+      <small id="ptt-sub">PTT • بث للجميع</small>
+    </button>
+  </div>
+
+  <div class="log-box" id="log-list">
+    <div style="color:#94a3b8;text-align:center;">سجل النداءات الصوتية الأخيرة سيظهر هنا...</div>
+  </div>
+
+  <script src="walkie-talkie.js"></script>
+</body>
+</html>
